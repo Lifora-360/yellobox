@@ -130,5 +130,7 @@ function friendly(msg: string) {
   if (/signups not allowed|user not found/i.test(msg)) return 'This number isn’t registered for this app.';
   if (/expired|invalid/i.test(msg)) return 'That code didn’t work. Check it or ask for a new one.';
   if (/rate|too many/i.test(msg)) return 'Too many attempts. Please wait a minute and try again.';
+  if (/phone provider|sms provider|error sending/i.test(msg)) return 'We couldn’t send a code right now. Please try again later.';
+  if (/anonymous sign-ins are disabled/i.test(msg)) return 'Guest checkout isn’t available yet. Please sign in with your number.';
   return msg;
 }
