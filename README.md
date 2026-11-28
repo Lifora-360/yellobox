@@ -29,8 +29,9 @@ app turns away numbers that belong to another app, so nobody holds more than one
 
 ## 2. Connect the apps
 
-Copy `.env.example` to `.env` in each of `apps/customer`, `apps/partner` and `apps/station`, and fill
-in the project URL and anon key from Supabase → Project Settings → API. Never commit `.env`.
+The apps point at the YelloBox Supabase project by default (`packages/core/src/supabase.ts`). To use
+another project, copy `.env.example` to `.env` in each app folder and fill in its URL and publishable
+key. Never commit `.env`.
 
 ## 3. Run
 
@@ -39,8 +40,11 @@ npm install
 npm run customer   # or: npm run partner / npm run station
 ```
 
-The camera (seal scanning and evidence photos) and background location need a development build
-rather than Expo Go: `npx expo run:android` or `npx expo run:ios` inside an app folder, or an EAS build.
+Background location needs a development build rather than Expo Go: `npx expo run:android` or
+`npx expo run:ios` inside an app folder, or an EAS build.
+
+Installable Android test apps: the "Android test builds" workflow runs on every push to main (or run
+it by hand from the GitHub Actions tab). Each run leaves three APKs to download.
 
 ## How an order moves
 
