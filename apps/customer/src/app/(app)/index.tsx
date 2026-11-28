@@ -13,7 +13,7 @@ export default function Home() {
   const { profile } = useAuth();
   const orders = useQuery(fetchMyOrders, []);
   useOrdersLive(orders.refresh);
-  const active = (orders.data ?? []).filter((o) => o.stage !== 'delivered');
+  const active = (orders.data ?? []).filter((o) => o.stage !== 'delivered' && o.stage !== 'cancelled');
   const first = profile?.full_name?.split(' ')[0];
 
   return (

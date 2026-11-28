@@ -17,14 +17,15 @@ app turns away numbers that belong to another app, so nobody holds more than one
 ## 1. Set up Supabase
 
 1. Create a project at supabase.com (region: Mumbai).
-2. Run `supabase/migrations/20261128000000_init.sql`, then `supabase/seed.sql`, in the SQL editor,
+2. Run the files in `supabase/migrations/` in name order, then `supabase/seed.sql`, in the SQL editor,
    or use the Supabase CLI: `supabase link` then `supabase db push`.
 3. Authentication → Providers → Phone: switch on and connect an SMS provider (for example MSG91 or Twilio).
    For testing, add test numbers with fixed codes on the same page.
 4. Authentication → Providers: switch on **Anonymous sign-ins** (used for guests).
 5. Add the first owner. In `supabase/seed.sql`, uncomment the last insert, put in the owner's
    mobile number, and run it. When that number signs in to the Station app it becomes the owner.
-   From then on the owner adds managers, counter staff and partners from the app.
+   From then on the owner adds managers, counter staff and partners in the Station app under
+   More → Staff or More → Partners.
 
 ## 2. Connect the apps
 
@@ -40,6 +41,21 @@ npm run customer   # or: npm run partner / npm run station
 
 The camera (seal scanning and evidence photos) and background location need a development build
 rather than Expo Go: `npx expo run:android` or `npx expo run:ios` inside an app folder, or an EAS build.
+
+## How an order moves
+
+| Step | Who | App | Check |
+| --- | --- | --- | --- |
+| Book | Customer | YelloBox | Day in the next two weeks, not a closure day |
+| Assign pickup | Station | Station | Partner must be active at the station |
+| Collect | Partner | Partner | At least one live photo, then a new seal is scanned and fixed |
+| Receive | Station | Station | Scanned seal must match the pickup seal, otherwise the order is flagged |
+| Wash | Station | Station | Washing, then clean, in that order |
+| Pack and send | Station | Station | Delivery partner chosen, new seal scanned |
+| Deliver | Partner | Partner | Live photo at the door, seal must match, otherwise flagged |
+
+Each step is a database function in `supabase/migrations/20261128010000_order_flow.sql`, so the
+rules hold whichever app or tool calls them. Evidence photos go to the private `evidence` bucket.
 
 ## Checks
 

@@ -43,12 +43,12 @@ export const fetchPartnerJobs = (partnerId: string) =>
   supabase
     .from('orders')
     .select('*')
-    .or(`and(stage.eq.pickup_assigned,pickup_partner_id.eq.${partnerId}),and(stage.eq.out_for_delivery,delivery_partner_id.eq.${partnerId})`)
+    .or(`and(stage.in.(pickup_assigned,collected),pickup_partner_id.eq.${partnerId}),and(stage.eq.out_for_delivery,delivery_partner_id.eq.${partnerId})`)
     .order('pickup_date')
     .returns<Order[]>();
 
 export const fetchStationOrders = () =>
-  supabase.from('orders').select('*').neq('stage', 'delivered').order('created_at').returns<Order[]>();
+  supabase.from('orders').select('*').not('stage', 'in', '(delivered,cancelled)').order('created_at').returns<Order[]>();
 
 export const fetchPlans = () => supabase.from('plans').select('*').eq('active', true).order('price_inr').returns<Plan[]>();
 

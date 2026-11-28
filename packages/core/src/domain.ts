@@ -42,6 +42,7 @@ export const STAGE_LABEL: Record<Stage, string> = {
   cleaned: 'Cleaned',
   out_for_delivery: 'Out for delivery',
   delivered: 'Delivered',
+  cancelled: 'Cancelled',
 };
 
 /** The six steps a customer sees, and which stages fall into each. */
@@ -54,7 +55,7 @@ export const CUSTOMER_STEPS: { label: string; detail: string; stages: Stage[] }[
   { label: 'Delivered', detail: 'Seal checked at your door', stages: ['delivered'] },
 ];
 
-export const stageIndex = (s: Stage) => STAGES.indexOf(s);
+export const stageIndex = (s: Stage) => (s === 'cancelled' ? -1 : STAGES.indexOf(s));
 export const customerStep = (s: Stage) => CUSTOMER_STEPS.findIndex((c) => c.stages.includes(s));
 
 export function estimateKg(service: ServiceCode, items: Record<string, number>) {

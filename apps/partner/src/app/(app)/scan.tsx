@@ -1,52 +1,36 @@
-import { Button, Card, Screen, Text, space, useTheme } from '@yellobox/ui';
-import { CameraView, useCameraPermissions } from 'expo-camera';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { fetchPartnerJobs, useAuth } from '@yellobox/core';
+import { SealScanner } from '@yellobox/core/src/camera';
+import { Button, Notice, Screen, Text } from '@yellobox/ui';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 
-/**
- * Live in-app camera that reads seal QR codes. Nothing here opens the photo gallery.
- * In phase 2 a scan is checked against the order's expected seal before the step can continue.
- */
+/** Scan any seal to open the job it belongs to. */
 export default function Scan() {
-  const t = useTheme();
-  const [permission, requestPermission] = useCameraPermissions();
-  const [code, setCode] = useState<string | null>(null);
-
-  if (!permission) return <Screen><Text muted>Checking camera access…</Text></Screen>;
-
-  if (!permission.granted) {
-    return (
-      <Screen>
-        <Text variant="title">Scan a seal</Text>
-        <Card>
-          <Text>The camera is needed to scan seals and take evidence photos.</Text>
-          <Button title="Allow camera" icon="camera-outline" onPress={requestPermission} />
-        </Card>
-      </Screen>
-    );
-  }
+  const { profile } = useAuth();
+  const [result, setResult] = useState<string | null>(null);
+  const [key, setKey] = useState(0);
+  useFocusEffect(useCallback(() => setKey((k) => k + 1), []));
 
   return (
-    <Screen scroll={false}>
+    <Screen>
       <Text variant="title">Scan a seal</Text>
-      <View style={{ flex: 1, borderRadius: 24, overflow: 'hidden', backgroundColor: '#000' }}>
-        <CameraView
-          style={{ flex: 1 }}
-          facing="back"
-          barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-          onBarcodeScanned={code ? undefined : ({ data }) => setCode(data.replace(/^YBSEAL:/i, '').trim().toUpperCase())}
-        />
-      </View>
-      {code ? (
-        <Card>
-          <Text variant="label" muted>Seal read</Text>
-          <Text variant="title" color={t.success}>{code}</Text>
-          <View style={{ gap: space.sm }}>
-            <Button title="Scan another" kind="secondary" onPress={() => setCode(null)} />
-          </View>
-        </Card>
+      <Text muted>Scan the seal on a crate to open its job and check it belongs to that order.</Text>
+      {result ? (
+        <>
+          <Notice tone="danger" text={result} />
+          <Button title="Scan again" kind="secondary" onPress={() => { setResult(null); setKey((k) => k + 1); }} />
+        </>
       ) : (
-        <Text muted style={{ textAlign: 'center' }}>Point the camera at the QR code on the seal.</Text>
+        <SealScanner
+          key={key}
+          onScan={async (code) => {
+            const { data } = await fetchPartnerJobs(profile!.id);
+            const job = (data ?? []).find((o) => o.pickup_seal === code || o.delivery_seal === code);
+            if (job) router.push({ pathname: '/job/[id]', params: { id: job.id } });
+            else setResult(`Seal ${code} isn’t on any of your current jobs. Don’t accept or hand over this crate. Call the station.`);
+            setKey((k) => k + 1);
+          }}
+        />
       )}
     </Screen>
   );

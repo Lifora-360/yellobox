@@ -20,6 +20,8 @@ export default function StationTabs() {
       <Tabs.Screen name="walk-in" options={tab('Walk-in', 'storefront-outline')} />
       <Tabs.Screen name="customers" options={tab('Customers', 'people-outline')} />
       <Tabs.Screen name="more" options={tab('More', 'ellipsis-horizontal')} />
+      <Tabs.Screen name="order/[id]" options={{ href: null }} />
+      <Tabs.Screen name="team" options={{ href: null }} />
     </Tabs>
   );
 }
