@@ -21,10 +21,6 @@ jobs:
       fail-fast: false
       matrix:
         app: [customer, partner, station]
-    env:
-      # Public values (the app ships them anyway). Set them under Settings → Secrets and variables → Actions → Variables.
-      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
-      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,8 +32,6 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm ci
-      - name: Check the Supabase settings are present
-        run: test -n "$EXPO_PUBLIC_SUPABASE_URL" && test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY"
       - name: Generate the Android project
         working-directory: apps/${{ matrix.app }}
         run: npx expo prebuild --platform android --no-install
