@@ -5,11 +5,16 @@ insert into public.team_invites (phone, role, station_id, full_name) values ('+9
 insert into auth.users (id, phone) values ('00000000-0000-0000-0000-00000000000a','919800000001'),('00000000-0000-0000-0000-00000000000b','919800000002'),('00000000-0000-0000-0000-00000000000c','919800000003'),('00000000-0000-0000-0000-00000000000d','919800000004');
 insert into auth.users (id, is_anonymous) values ('00000000-0000-0000-0000-00000000000e', true);
 select phone, role, staff_level from public.profiles order by phone nulls last;
+insert into public.closures (station_id, day, name) values ('00000000-0000-4000-8000-000000000001', public.today_ist() + 3, 'Test closure');
 -- @customer books a pickup
 set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000c',true);
-insert into public.orders (station_id, customer_id, service, pickup_date, slot, address) values ('00000000-0000-4000-8000-000000000001','00000000-0000-0000-0000-00000000000c','everyday', current_date + 1, 'morning', '12 Main Rd');
-select code, stage from public.orders;
+select public.book_order('everyday', public.today_ist() + 1, 'morning', '12 Main Rd', '[{"name":"Tumbler","qty":4}]', 1, false, null, 0.6)->>'ok' as booked;
+select code, stage, est_kg from public.orders;
+select name, qty from public.order_items;
 select count(*) as my_notes from public.notifications;
+-- @customer cannot book on a closure day
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000c',true);
+select public.book_order('everyday', public.today_ist() + 3, 'morning', '12 Main Rd')->>'message' as msg;
 -- @another customer sees no orders
 set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000d',true);
 select count(*) as visible from public.orders;
@@ -30,7 +35,8 @@ set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000
 select count(*) as visible from public.orders;
 -- @owner assigns pickup partner
 set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
-update public.orders set stage = 'pickup_assigned', pickup_partner_id = '00000000-0000-0000-0000-00000000000b' returning code, stage;
+select public.assign_partner((select id from public.orders limit 1), '00000000-0000-0000-0000-00000000000b', 'pickup')->>'message' as msg;
+select code, stage from public.orders;
 select count(*) as customers_visible from public.profiles;
 -- @partner now sees the job and the customer
 set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',true);
@@ -52,3 +58,74 @@ insert into public.team_invites (phone, role, staff_level, station_id) values ('
 -- @anon reads nothing
 set role anon;
 select count(*) as orders from public.orders;
+-- @partner cannot seal before taking a photo
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',true);
+select public.partner_collect((select id from public.orders where code='YB-2050'), 'YBSEAL:P-1001')->>'message' as msg;
+-- @partner photographs, records damage, seals
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',true);
+insert into public.photos (order_id, kind, storage_path) select id, 'pickup', id || '/a.jpg' from public.orders where code='YB-2050';
+insert into public.damage_reports (order_id, item, note) select id, 'Kadai', 'Handle loose' from public.orders where code='YB-2050';
+select public.partner_collect((select id from public.orders where code='YB-2050'), 'YBSEAL:P-1001', 3.2)->>'message' as msg;
+select stage, pickup_seal, weight_kg from public.orders where code='YB-2050';
+-- @customer cannot cancel after collection, confirms damage
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000c',true);
+select public.cancel_order((select id from public.orders where code='YB-2050'))->>'ok' as cancelled;
+select public.acknowledge_damage((select id from public.damage_reports limit 1))->>'ok' as confirmed;
+-- @partner cannot move a delivery stage EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',true);
+select public.station_advance((select id from public.orders where code='YB-2050'), 'cleaning');
+-- @wrong seal at station flags the order
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select public.station_receive((select id from public.orders where code='YB-2050'), 'P-9999')->>'ok' as ok;
+select stage, flag from public.orders where code='YB-2050';
+-- @right seal at station, wash, assign delivery, pack
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select public.station_receive((select id from public.orders where code='YB-2050'), 'p-1001')->>'message' as m1;
+select public.station_advance((select id from public.orders where code='YB-2050'), 'cleaned')->>'ok' as skip_ok;
+select public.station_advance((select id from public.orders where code='YB-2050'), 'cleaning')->>'ok' as c1;
+select public.station_advance((select id from public.orders where code='YB-2050'), 'cleaned')->>'ok' as c2;
+select public.station_dispatch((select id from public.orders where code='YB-2050'), 'D-2001')->>'message' as no_partner;
+select public.assign_partner((select id from public.orders where code='YB-2050'), '00000000-0000-0000-0000-00000000000b', 'delivery')->>'ok' as assigned;
+-- @station reuses the pickup seal EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select public.station_dispatch((select id from public.orders where code='YB-2050'), 'P-1001');
+-- @pack with a fresh seal
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select public.station_dispatch((select id from public.orders where code='YB-2050'), 'YBSEAL:D-2001')->>'message' as msg;
+-- @partner delivers with matching seal after photo
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',true);
+select public.partner_deliver((select id from public.orders where code='YB-2050'), 'D-2001')->>'message' as no_photo;
+insert into public.photos (order_id, kind, storage_path) select id, 'delivery', id || '/b.jpg' from public.orders where code='YB-2050';
+select public.partner_deliver((select id from public.orders where code='YB-2050'), 'D-2001')->>'message' as msg;
+-- @customer sees the full history
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000c',true);
+select string_agg(stage::text, ' > ' order by at, id) as history from public.order_events;
+select count(*) as photos from public.photos;
+-- @customer cannot insert orders directly EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000c',true);
+insert into public.orders (station_id, customer_id, service, pickup_date, slot, address) values ('00000000-0000-4000-8000-000000000001','00000000-0000-0000-0000-00000000000c','everyday', current_date + 1, 'morning', 'x');
+-- @owner switches a partner off, partner cannot switch the owner off
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select public.set_member_active('00000000-0000-0000-0000-00000000000b', false)->>'ok' as off;
+select active from public.profiles where id = '00000000-0000-0000-0000-00000000000b';
+select public.set_member_active('00000000-0000-0000-0000-00000000000b', true)->>'ok' as back_on;
+-- @partner switches owner off EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',true);
+select public.set_member_active('00000000-0000-0000-0000-00000000000a', false);
+-- @customer cancels before pickup
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000d',true);
+select public.book_order('heavy', public.today_ist(), 'evening', '5 Lake St')->>'ok' as booked;
+select public.cancel_order((select id from public.orders where customer_id = auth.uid()))->>'message' as msg;
+select stage from public.orders where customer_id = auth.uid();
+-- @wrong seal at the door flags the order
+reset role;
+update public.orders set stage = 'out_for_delivery', delivery_seal = 'D-3001', delivery_partner_id = '00000000-0000-0000-0000-00000000000b' where customer_id = '00000000-0000-0000-0000-00000000000d';
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',true);
+select public.partner_deliver((select id from public.orders where customer_id = '00000000-0000-0000-0000-00000000000d'), 'D-9999')->>'message' as msg;
+select stage, flag from public.orders where customer_id = '00000000-0000-0000-0000-00000000000d';
+-- @signed-in person with no profile cannot assign partners EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000ff',true);
+select public.assign_partner((select id from public.orders limit 1), '00000000-0000-0000-0000-00000000000b', 'pickup');
+-- @customer cannot receive crates EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000c',true);
+select public.station_receive((select id from public.orders limit 1), 'X-1234');

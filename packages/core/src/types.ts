@@ -1,4 +1,4 @@
-/** Mirrors supabase/migrations/0001_init.sql. Keep the two in step. */
+/** Mirrors supabase/migrations. Keep the two in step. */
 
 export type Role = 'customer' | 'guest' | 'partner' | 'staff';
 export type StaffLevel = 'owner' | 'manager' | 'counter';
@@ -7,7 +7,7 @@ export type AppKind = 'customer' | 'partner' | 'station';
 export type ServiceCode = 'everyday' | 'heavy' | 'pooja' | 'silver';
 export type Slot = 'morning' | 'evening';
 
-/** Order stages, in order. The numeric index is stored as `orders.stage`. */
+/** Order stages, in order. `cancelled` sits outside the flow. */
 export const STAGES = [
   'requested',
   'pickup_assigned',
@@ -18,7 +18,7 @@ export const STAGES = [
   'out_for_delivery',
   'delivered',
 ] as const;
-export type Stage = (typeof STAGES)[number];
+export type Stage = (typeof STAGES)[number] | 'cancelled';
 
 export type Profile = {
   id: string;
@@ -57,7 +57,13 @@ export type Order = {
   created_at: string;
 };
 
-export type OrderItem = { order_id: string; name: string; qty: number };
+export type OrderItem = { id: string; order_id: string; name: string; qty: number };
+
+export type PhotoKind = 'pickup' | 'damage' | 'arrival' | 'cleaned' | 'packed' | 'delivery' | 'walk_in';
+export type Photo = { id: string; order_id: string; kind: PhotoKind; storage_path: string; note: string | null; taken_at: string };
+export type DamageReport = { id: string; order_id: string; item: string; note: string | null; photo_id: string | null; customer_approved_at: string | null; created_at: string };
+export type Closure = { id: string; station_id: string; day: string; name: string };
+export type OrderEvent = { id: number; order_id: string; stage: Stage; note: string | null; at: string };
 
 export type Plan = {
   code: string;
@@ -80,4 +86,8 @@ export type Settings = {
   turnaround_max_hours: number;
   extra_kg_rate: number;
   min_kg: number;
+  morning_slot: string;
+  evening_slot: string;
 };
+
+export type StationService = { station_id: string; code: ServiceCode; name: string; rate_per_kg: number; in_plan: boolean };

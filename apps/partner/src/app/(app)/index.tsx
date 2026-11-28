@@ -1,5 +1,6 @@
-import { OrderCard, fetchPartnerJobs, useAuth, useOrdersLive, useQuery } from '@yellobox/core';
+import { OrderCard, fetchPartnerJobs, useAuth, useOrdersLive, useQuery, type Order } from '@yellobox/core';
 import { Card, Empty, Screen, Text, space } from '@yellobox/ui';
+import { router } from 'expo-router';
 import { View } from 'react-native';
 
 export default function Jobs() {
@@ -8,7 +9,17 @@ export default function Jobs() {
   useOrdersLive(jobs.refresh);
   const list = jobs.data ?? [];
   const pickups = list.filter((o) => o.stage === 'pickup_assigned');
+  const toStation = list.filter((o) => o.stage === 'collected');
   const drops = list.filter((o) => o.stage === 'out_for_delivery');
+  const open = (o: Order) => router.push({ pathname: '/job/[id]', params: { id: o.id } });
+
+  const section = (title: string, orders: Order[]) =>
+    orders.length ? (
+      <View style={{ gap: space.sm }}>
+        <Text variant="label" muted>{title}</Text>
+        {orders.map((o) => <OrderCard key={o.id} order={o} audience="team" who={o.address} onPress={() => open(o)} />)}
+      </View>
+    ) : null;
 
   return (
     <Screen>
@@ -27,14 +38,9 @@ export default function Jobs() {
       {!jobs.loading && !list.length ? (
         <Empty icon="bicycle-outline" title="No jobs right now" body="New pickups and deliveries appear here as soon as the station assigns them." />
       ) : null}
-      {pickups.length ? <Text variant="label" muted>Pickups</Text> : null}
-      {pickups.map((o) => <OrderCard key={o.id} order={o} audience="team" who={o.address} />)}
-      {drops.length ? <Text variant="label" muted>Deliveries</Text> : null}
-      {drops.map((o) => <OrderCard key={o.id} order={o} audience="team" who={o.address} />)}
-      <Card flat>
-        <Text variant="heading">Coming in phase 2</Text>
-        <Text muted>Open a job to count items, record damage with the camera, weigh, and scan the seal. Live location turns on while a job is active (phase 4).</Text>
-      </Card>
+      {section('Pickups', pickups)}
+      {section('Take to the station', toStation)}
+      {section('Deliveries', drops)}
     </Screen>
   );
 }

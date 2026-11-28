@@ -7,8 +7,8 @@ export default function Track() {
   const orders = useQuery(fetchMyOrders, []);
   useOrdersLive(orders.refresh);
   const all = orders.data ?? [];
-  const active = all.filter((o) => o.stage !== 'delivered');
-  const done = all.filter((o) => o.stage === 'delivered');
+  const active = all.filter((o) => o.stage !== 'delivered' && o.stage !== 'cancelled');
+  const done = all.filter((o) => o.stage === 'delivered' || o.stage === 'cancelled');
   const open = (id: string) => router.push({ pathname: '/order/[id]', params: { id } });
 
   return (

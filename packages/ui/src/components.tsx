@@ -289,3 +289,81 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: 14, borderRadius: radius.md },
   tile: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 });
+
+/** A row of choices; one is selected. */
+export function Chips<K extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { key: K; label: string; disabled?: boolean }[];
+  value: K | null;
+  onChange: (k: K) => void;
+}) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <Pressable
+            key={o.key}
+            disabled={o.disabled}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on, disabled: o.disabled }}
+            onPress={() => onChange(o.key)}
+            style={{
+              paddingHorizontal: 14,
+              paddingVertical: 9,
+              borderRadius: radius.pill,
+              borderWidth: 1.5,
+              borderColor: on ? t.primary : t.line,
+              backgroundColor: on ? t.primary : t.surface,
+              opacity: o.disabled ? 0.4 : 1,
+            }}>
+            <Text variant="strong" color={on ? t.onPrimary : t.text} style={{ fontSize: 14 }}>
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Minus / count / plus. */
+export function Counter({ label, value, onChange, min = 0, max = 99 }: { label: string; value: number; onChange: (n: number) => void; min?: number; max?: number }) {
+  const t = useTheme();
+  const btn = (icon: IconName, next: number, disabled: boolean) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${icon === 'remove' ? 'Fewer' : 'More'} ${label}`}
+      disabled={disabled}
+      onPress={() => onChange(next)}
+      style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: t.surfaceAlt, opacity: disabled ? 0.4 : 1 }}>
+      <Icon name={icon} size={18} color={t.text} />
+    </Pressable>
+  );
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 6 }}>
+      <Text style={{ flex: 1 }}>{label}</Text>
+      {btn('remove', value - 1, value <= min)}
+      <Text variant="strong" style={{ minWidth: 22, textAlign: 'center' }}>{String(value)}</Text>
+      {btn('add', value + 1, value >= max)}
+    </View>
+  );
+}
+
+/** A coloured message strip for results and warnings. */
+export function Notice({ tone = 'info', text }: { tone?: 'info' | 'success' | 'danger'; text: string }) {
+  const t = useTheme();
+  const bg = tone === 'success' ? t.successSoft : tone === 'danger' ? t.dangerSoft : t.infoSoft;
+  const fg = tone === 'success' ? t.success : tone === 'danger' ? t.danger : t.info;
+  const icon: IconName = tone === 'success' ? 'checkmark-circle' : tone === 'danger' ? 'alert-circle' : 'information-circle';
+  return (
+    <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', backgroundColor: bg, borderRadius: radius.md, padding: 12 }}>
+      <Icon name={icon} size={20} color={fg} />
+      <Text color={fg} style={{ flex: 1 }}>{text}</Text>
+    </View>
+  );
+}

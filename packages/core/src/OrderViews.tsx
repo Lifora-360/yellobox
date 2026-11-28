@@ -1,8 +1,9 @@
 import { Icon, Pill, Row, Text, space, useTheme, type IconName, type Tone } from '@yellobox/ui';
-import { View } from 'react-native';
+import { Image } from 'expo-image';
+import { ScrollView, View } from 'react-native';
 
 import { CUSTOMER_STEPS, SERVICES, SLOTS, STAGE_LABEL, customerStep } from './domain';
-import type { Order, ServiceCode, Stage } from './types';
+import type { Order, Photo, ServiceCode, Stage } from './types';
 
 export const SERVICE_ICON: Record<ServiceCode, IconName> = {
   everyday: 'restaurant-outline',
@@ -12,6 +13,7 @@ export const SERVICE_ICON: Record<ServiceCode, IconName> = {
 };
 
 export function stageTone(stage: Stage): Tone {
+  if (stage === 'cancelled') return 'neutral';
   if (stage === 'delivered' || stage === 'out_for_delivery') return 'success';
   if (stage === 'at_station' || stage === 'cleaning' || stage === 'cleaned') return 'info';
   return 'accent';
@@ -27,9 +29,12 @@ export function dayLabel(iso: string) {
   return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
+export const customerLabel = (stage: Stage) =>
+  stage === 'cancelled' ? 'Cancelled' : CUSTOMER_STEPS[customerStep(stage)].label;
+
 /** One order as a tappable row. Customers see friendly step names; the team sees exact stages. */
 export function OrderCard({ order, audience, who, onPress }: { order: Order; audience: 'customer' | 'team'; who?: string; onPress?: () => void }) {
-  const label = audience === 'customer' ? CUSTOMER_STEPS[customerStep(order.stage)].label : STAGE_LABEL[order.stage];
+  const label = audience === 'customer' ? customerLabel(order.stage) : STAGE_LABEL[order.stage];
   const sub = [order.code, who, `${dayLabel(order.pickup_date)} · ${SLOTS[order.slot]}`].filter(Boolean).join(' · ');
   return (
     <View style={{ gap: space.sm }}>
@@ -41,6 +46,7 @@ export function OrderCard({ order, audience, who, onPress }: { order: Order; aud
         right={<Pill label={label} tone={stageTone(order.stage)} />}
         onPress={onPress}
       />
+      {order.flag && audience === 'team' ? <Pill label={order.flag} tone="danger" /> : null}
       {order.fragile ? <Pill label={`Fragile${order.fragile_note ? ': ' + order.fragile_note : ''}`} tone="danger" /> : null}
     </View>
   );
@@ -87,5 +93,41 @@ export function Stepper({ stage }: { stage: Stage }) {
         );
       })}
     </View>
+  );
+}
+
+/** Label on the left, value on the right. */
+export function Line({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
+      <Text muted>{label}</Text>
+      <Text variant="strong" style={{ flexShrink: 1, textAlign: 'right' }}>{value}</Text>
+    </View>
+  );
+}
+
+const PHOTO_LABEL: Record<Photo['kind'], string> = {
+  pickup: 'At pickup',
+  damage: 'Existing damage',
+  arrival: 'At the station',
+  cleaned: 'After cleaning',
+  packed: 'Packed',
+  delivery: 'At delivery',
+  walk_in: 'Walk-in',
+};
+
+/** Evidence photos in a sideways strip. */
+export function PhotoStrip({ photos }: { photos: (Photo & { url: string })[] }) {
+  const t = useTheme();
+  if (!photos.length) return <Text variant="small" muted>No photos yet.</Text>;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+      {photos.map((p) => (
+        <View key={p.id} style={{ width: 132, gap: 4 }}>
+          <Image source={{ uri: p.url }} style={{ width: 132, height: 132, borderRadius: 14, backgroundColor: t.surfaceAlt }} contentFit="cover" accessibilityLabel={PHOTO_LABEL[p.kind]} />
+          <Text variant="small" muted numberOfLines={2}>{p.note ?? PHOTO_LABEL[p.kind]}</Text>
+        </View>
+      ))}
+    </ScrollView>
   );
 }
