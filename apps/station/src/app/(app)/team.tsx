@@ -75,7 +75,7 @@ export default function Team() {
           {invites.data.map((i) => (
             <View key={i.phone} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
               <Text style={{ flex: 1 }}>{`${i.full_name ?? ''} · ${prettyPhone(i.phone)}`}</Text>
-              <Pill label={i.role === 'partner' ? 'Partner' : (i.staff_level ?? 'staff')} />
+              <Pill label={i.role === 'partner' ? 'Partner' : i.staff_level ? i.staff_level[0].toUpperCase() + i.staff_level.slice(1) : 'Staff'} />
             </View>
           ))}
         </Card>
