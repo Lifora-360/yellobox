@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useAuth } from './auth';
+import { prettyPhone, toE164 } from './domain';
 import { isConfigured } from './supabase';
 
 /** Phone + OTP sign-in, shared by all three apps. Each app passes its own wording. */
@@ -35,7 +36,7 @@ export function PhoneSignIn({ appName, intro, allowGuest }: { appName: string; i
       </View>
       <Card>
         <Text variant="title">{sent ? 'Enter the code' : 'Sign in'}</Text>
-        <Text muted>{sent ? `We sent a 6-digit code to +91 ${phone} by SMS.` : intro}</Text>
+        <Text muted>{sent ? `We sent a 6-digit code to ${prettyPhone(toE164(phone)) || phone} by SMS.` : intro}</Text>
         {!isConfigured ? (
           <Text variant="small" color={t.danger}>
             The app isn’t connected to the database yet. Add the Supabase URL and key to this app’s .env file.
