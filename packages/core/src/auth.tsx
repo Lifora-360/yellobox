@@ -1,0 +1,134 @@
+import type { Session } from '@supabase/supabase-js';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+
+import { toE164 } from './domain';
+import { supabase } from './supabase';
+import type { AppKind, Profile, Role } from './types';
+
+/** Which roles may use which app. Anyone else is signed out with a clear message. */
+const ALLOWED: Record<AppKind, Role[]> = {
+  customer: ['customer', 'guest'],
+  partner: ['partner'],
+  station: ['staff'],
+};
+
+const WRONG_APP: Record<AppKind, string> = {
+  customer: 'This number belongs to a YelloBox team member. Please use the partner or station app.',
+  partner: 'This number isn’t registered as a YelloBox partner. Ask the station to add you, or use the customer app.',
+  station: 'This number isn’t registered as station staff. Ask the owner to add you.',
+};
+
+type AuthState = {
+  app: AppKind;
+  session: Session | null;
+  profile: Profile | null;
+  loading: boolean;
+  notice: string | null;
+  sendCode: (phone: string) => Promise<string | null>;
+  verifyCode: (phone: string, code: string) => Promise<string | null>;
+  continueAsGuest: () => Promise<string | null>;
+  refreshProfile: () => Promise<void>;
+  signOut: () => Promise<void>;
+};
+
+const Ctx = createContext<AuthState | null>(null);
+
+export function AuthProvider({ app, children }: { app: AppKind; children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const loadProfile = useCallback(
+    async (s: Session | null) => {
+      if (!s) {
+        setProfile(null);
+        return;
+      }
+      const { data, error } = await supabase.from('profiles').select('*').eq('id', s.user.id).single<Profile>();
+      if (error || !data) {
+        setProfile(null);
+        setNotice('We couldn’t load your account. Check your connection and try again.');
+        return;
+      }
+      if (!data.active || !ALLOWED[app].includes(data.role)) {
+        setNotice(data.active ? WRONG_APP[app] : 'This account has been switched off. Contact the station.');
+        await supabase.auth.signOut();
+        setProfile(null);
+        return;
+      }
+      setProfile(data);
+    },
+    [app],
+  );
+
+  useEffect(() => {
+    let alive = true;
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!alive) return;
+      setSession(data.session);
+      await loadProfile(data.session);
+      setLoading(false);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+      setSession(s);
+      loadProfile(s);
+    });
+    return () => {
+      alive = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [loadProfile]);
+
+  const value = useMemo<AuthState>(
+    () => ({
+      app,
+      session,
+      profile,
+      loading,
+      notice,
+      async sendCode(phone) {
+        setNotice(null);
+        const e164 = toE164(phone);
+        if (!e164) return 'Enter a 10-digit Indian mobile number.';
+        // Anyone may get a code. The database gives an invited phone its partner or staff role
+        // on first sign-in; anyone else becomes a customer and is turned away by the team apps.
+        const { error } = await supabase.auth.signInWithOtp({ phone: e164, options: { shouldCreateUser: true } });
+        return error ? friendly(error.message) : null;
+      },
+      async verifyCode(phone, code) {
+        const e164 = toE164(phone);
+        if (!e164) return 'Enter a 10-digit Indian mobile number.';
+        const { error } = await supabase.auth.verifyOtp({ phone: e164, token: code.trim(), type: 'sms' });
+        return error ? friendly(error.message) : null;
+      },
+      async continueAsGuest() {
+        if (app !== 'customer') return 'Guest access is only in the customer app.';
+        const { error } = await supabase.auth.signInAnonymously();
+        return error ? friendly(error.message) : null;
+      },
+      async refreshProfile() {
+        await loadProfile(session);
+      },
+      async signOut() {
+        await supabase.auth.signOut();
+      },
+    }),
+    [app, session, profile, loading, notice, loadProfile],
+  );
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useAuth() {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('useAuth must be used inside <AuthProvider>');
+  return v;
+}
+
+function friendly(msg: string) {
+  if (/signups not allowed|user not found/i.test(msg)) return 'This number isn’t registered for this app.';
+  if (/expired|invalid/i.test(msg)) return 'That code didn’t work. Check it or ask for a new one.';
+  if (/rate|too many/i.test(msg)) return 'Too many attempts. Please wait a minute and try again.';
+  return msg;
+}

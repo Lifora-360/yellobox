@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "YelloBox",
+    "slug": "yellobox-customer",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "yellobox-customer",
+    "userInterfaceStyle": "automatic",
+    "ios": { "bundleIdentifier": "app.yellobox.customer", "supportsTablet": false },
+    "android": {
+      "package": "app.yellobox.customer",
+      "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#FDF8F3" }
+    },
+    "plugins": [
+      "expo-router",
+      ["expo-splash-screen", { "backgroundColor": "#FDF8F3", "image": "./assets/icon.png", "imageWidth": 140 }]
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}

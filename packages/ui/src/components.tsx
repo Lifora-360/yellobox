@@ -1,0 +1,291 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import type { ComponentProps, ReactNode } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text as RNText,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputProps,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { radius, space, type as typeScale, useTheme } from './theme';
+
+export type IconName = ComponentProps<typeof Ionicons>['name'];
+
+export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color?: string }) {
+  const t = useTheme();
+  return <Ionicons name={name} size={size} color={color ?? t.text} />;
+}
+
+type Variant = keyof typeof typeScale;
+export function Text({
+  variant = 'body',
+  muted,
+  color,
+  style,
+  children,
+  numberOfLines,
+}: {
+  variant?: Variant;
+  muted?: boolean;
+  color?: string;
+  style?: StyleProp<TextStyle>;
+  children: ReactNode;
+  numberOfLines?: number;
+}) {
+  const t = useTheme();
+  return (
+    <RNText
+      numberOfLines={numberOfLines}
+      style={[typeScale[variant], { color: color ?? (muted ? t.textMuted : t.text) }, style]}>
+      {children}
+    </RNText>
+  );
+}
+
+export function Screen({
+  children,
+  scroll = true,
+  style,
+}: {
+  children: ReactNode;
+  scroll?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const t = useTheme();
+  const inner = [{ padding: space.lg, gap: space.lg }, style];
+  return (
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.bg }}>
+      {scroll ? (
+        <ScrollView contentContainerStyle={inner} keyboardShouldPersistTaps="handled">
+          {children}
+        </ScrollView>
+      ) : (
+        <View style={[{ flex: 1 }, inner]}>{children}</View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+export function Card({ children, style, flat }: { children: ReactNode; style?: StyleProp<ViewStyle>; flat?: boolean }) {
+  const t = useTheme();
+  return (
+    <View
+      style={[
+        {
+          backgroundColor: flat ? 'transparent' : t.surface,
+          borderRadius: radius.md,
+          padding: space.lg,
+          gap: space.md,
+          borderWidth: flat ? 1.5 : 0,
+          borderColor: t.line,
+        },
+        !flat && styles.shadow,
+        style,
+      ]}>
+      {children}
+    </View>
+  );
+}
+
+type ButtonKind = 'primary' | 'accent' | 'secondary' | 'danger';
+export function Button({
+  title,
+  onPress,
+  kind = 'primary',
+  icon,
+  loading,
+  disabled,
+  small,
+}: {
+  title: string;
+  onPress?: () => void;
+  kind?: ButtonKind;
+  icon?: IconName;
+  loading?: boolean;
+  disabled?: boolean;
+  small?: boolean;
+}) {
+  const t = useTheme();
+  const bg = { primary: t.primary, accent: t.accent, secondary: 'transparent', danger: 'transparent' }[kind];
+  const fg = { primary: t.onPrimary, accent: t.onAccent, secondary: t.text, danger: t.danger }[kind];
+  const border = kind === 'secondary' ? t.line : kind === 'danger' ? t.dangerSoft : bg;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: disabled || loading }}
+      disabled={disabled || loading}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.button,
+        small && styles.buttonSmall,
+        { backgroundColor: bg, borderColor: border, opacity: disabled ? 0.45 : pressed ? 0.85 : 1 },
+      ]}>
+      {loading ? (
+        <ActivityIndicator color={fg} />
+      ) : (
+        <>
+          {icon ? <Ionicons name={icon} size={small ? 16 : 20} color={fg} /> : null}
+          <RNText style={[typeScale.strong, { color: fg }, small && { fontSize: 14 }]}>{title}</RNText>
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+export function Field({ label, hint, error, ...input }: TextInputProps & { label: string; hint?: string; error?: string }) {
+  const t = useTheme();
+  return (
+    <View style={{ gap: space.xs }}>
+      <Text variant="strong" style={{ fontSize: 14 }}>
+        {label}
+      </Text>
+      <TextInput
+        placeholderTextColor={t.textMuted}
+        {...input}
+        style={[
+          styles.input,
+          { borderColor: error ? t.danger : t.line, backgroundColor: t.surface, color: t.text },
+          input.style,
+        ]}
+      />
+      {error ? (
+        <Text variant="small" color={t.danger}>
+          {error}
+        </Text>
+      ) : hint ? (
+        <Text variant="small" muted>
+          {hint}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+export type Tone = 'neutral' | 'accent' | 'success' | 'info' | 'danger';
+export function Pill({ label, tone = 'neutral' }: { label: string; tone?: Tone }) {
+  const t = useTheme();
+  const map: Record<Tone, [string, string]> = {
+    neutral: [t.surfaceAlt, t.textMuted],
+    accent: [t.accentSoft, t.text],
+    success: [t.successSoft, t.success],
+    info: [t.infoSoft, t.info],
+    danger: [t.dangerSoft, t.danger],
+  };
+  const [bg, fg] = map[tone];
+  return (
+    <View style={[styles.pill, { backgroundColor: bg }]}>
+      <RNText style={{ color: fg, fontSize: 12.5, fontWeight: '700' }}>{label}</RNText>
+    </View>
+  );
+}
+
+export function Row({
+  icon,
+  title,
+  subtitle,
+  right,
+  onPress,
+  tone = 'accent',
+}: {
+  icon?: IconName;
+  title: string;
+  subtitle?: string;
+  right?: ReactNode;
+  onPress?: () => void;
+  tone?: Tone;
+}) {
+  const t = useTheme();
+  const tile = { neutral: t.surfaceAlt, accent: t.accentSoft, success: t.successSoft, info: t.infoSoft, danger: t.dangerSoft }[tone];
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      style={({ pressed }) => [styles.row, { backgroundColor: t.surface, opacity: pressed ? 0.85 : 1 }, styles.shadow]}>
+      {icon ? (
+        <View style={[styles.tile, { backgroundColor: tile }]}>
+          <Ionicons name={icon} size={22} color={t.text} />
+        </View>
+      ) : null}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text variant="strong" numberOfLines={1}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text variant="small" muted numberOfLines={2}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {right ?? (onPress ? <Ionicons name="chevron-forward" size={20} color={t.textMuted} /> : null)}
+    </Pressable>
+  );
+}
+
+export function Empty({ icon = 'leaf-outline', title, body }: { icon?: IconName; title: string; body?: string }) {
+  const t = useTheme();
+  return (
+    <View style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.xxl }}>
+      <Ionicons name={icon} size={36} color={t.textMuted} />
+      <Text variant="heading">{title}</Text>
+      {body ? (
+        <Text muted style={{ textAlign: 'center', maxWidth: 280 }}>
+          {body}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const emblemCream = require('../assets/emblem-cream.png');
+const emblemGreen = require('../assets/emblem-green.png');
+
+/** The bird emblem. Placeholder raster cropped from the brand board until the SVG arrives. */
+export function Emblem({ size = 64, onDark }: { size?: number; onDark?: boolean }) {
+  return (
+    <Image
+      source={onDark ? emblemGreen : emblemCream}
+      style={{ width: size, height: size, borderRadius: size * 0.22 }}
+      contentFit="cover"
+      accessibilityLabel="YelloBox"
+    />
+  );
+}
+
+export function Wordmark({ color }: { color?: string }) {
+  const t = useTheme();
+  return <Text variant="wordmark" color={color ?? t.primary}>YELLO BOX</Text>;
+}
+
+const styles = StyleSheet.create({
+  shadow: {
+    shadowColor: '#3C322A',
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+  button: {
+    minHeight: 52,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    paddingHorizontal: space.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+  },
+  buttonSmall: { minHeight: 40, borderRadius: radius.sm, paddingHorizontal: space.md, alignSelf: 'flex-start' },
+  input: { borderWidth: 1.5, borderRadius: radius.sm + 4, paddingHorizontal: 14, paddingVertical: 13, fontSize: 16 },
+  pill: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: 14, borderRadius: radius.md },
+  tile: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+});

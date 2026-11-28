@@ -1,0 +1,19 @@
+{
+  "name": "yellobox",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "customer": "npm run start -w @yellobox/customer",
+    "partner": "npm run start -w @yellobox/partner",
+    "station": "npm run start -w @yellobox/station",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test:db": "TESTS=supabase/tests/access.sql node supabase/tests/run.mjs supabase/migrations/20261128000000_init.sql supabase/seed.sql"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1"
+  }
+}

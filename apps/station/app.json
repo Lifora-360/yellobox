@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "YelloBox Station",
+    "slug": "yellobox-station",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "yellobox-station",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "app.yellobox.station",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "app.yellobox.station",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#0E4439"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0E4439",
+          "image": "./assets/icon.png",
+          "imageWidth": 140
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "YelloBox uses the camera to scan crate seals and take evidence photos of utensils.",
+          "recordAudioAndroid": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

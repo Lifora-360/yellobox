@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "YelloBox Partner",
+    "slug": "yellobox-partner",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "yellobox-partner",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "app.yellobox.partner",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "app.yellobox.partner",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#0E4439"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0E4439",
+          "image": "./assets/icon.png",
+          "imageWidth": 140
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "YelloBox uses the camera to scan crate seals and take evidence photos of utensils.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "YelloBox shares your location with the customer and station while you have an active pickup or delivery.",
+          "locationAlwaysAndWhenInUsePermission": "YelloBox shares your location while a pickup or delivery is active, even when the app is in the background.",
+          "isAndroidBackgroundLocationEnabled": true
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
