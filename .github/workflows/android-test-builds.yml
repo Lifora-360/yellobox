@@ -1,0 +1,51 @@
+# Builds installable Android test apps (APK) for all three apps.
+# Run it from the Actions tab ("Run workflow"), or it runs on every push to main that touches the apps.
+# The APKs are signed with a test key: fine for trying out, not for the Play Store.
+name: Android test builds
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['apps/**', 'packages/**', 'package-lock.json', '.github/workflows/android-test-builds.yml']
+
+concurrency:
+  group: android-test-builds-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [customer, partner, station]
+    env:
+      # Public values (the app ships them anyway). Set them under Settings → Secrets and variables → Actions → Variables.
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - name: Check the Supabase settings are present
+        run: test -n "$EXPO_PUBLIC_SUPABASE_URL" && test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY"
+      - name: Generate the Android project
+        working-directory: apps/${{ matrix.app }}
+        run: npx expo prebuild --platform android --no-install
+      - name: Build the APK
+        working-directory: apps/${{ matrix.app }}/android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yellobox-${{ matrix.app }}-android
+          path: apps/${{ matrix.app }}/android/app/build/outputs/apk/release/*.apk
+          retention-days: 30

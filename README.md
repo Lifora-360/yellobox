@@ -39,8 +39,12 @@ npm install
 npm run customer   # or: npm run partner / npm run station
 ```
 
-The camera (seal scanning and evidence photos) and background location need a development build
-rather than Expo Go: `npx expo run:android` or `npx expo run:ios` inside an app folder, or an EAS build.
+Background location needs a development build rather than Expo Go: `npx expo run:android` or
+`npx expo run:ios` inside an app folder, or an EAS build.
+
+Installable Android test apps: run the "Android test builds" workflow from the GitHub Actions tab. It
+needs two repository variables (Settings → Secrets and variables → Actions → Variables):
+`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`. Each run leaves three APKs to download.
 
 ## How an order moves
 
