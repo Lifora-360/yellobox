@@ -91,3 +91,31 @@ export type Settings = {
 };
 
 export type StationService = { station_id: string; code: ServiceCode; name: string; rate_per_kg: number; in_plan: boolean };
+
+export type Subscription = {
+  id: string;
+  customer_id: string;
+  station_id: string;
+  plan_code: string;
+  starts_on: string;
+  ends_on: string;
+  status: 'active' | 'paused' | 'expired' | 'cancelled';
+  paused_days: number;
+  created_at: string;
+};
+export type ServiceArea = { id: string; station_id: string; name: string; pincode: string | null };
+export type Notification = { id: string; user_id: string; order_id: string | null; body: string; read_at: string | null; created_at: string };
+export type PartnerLocation = { partner_id: string; order_id: string | null; lat: number; lng: number; heading: number | null; updated_at: string };
+export type Report = {
+  orders: number;
+  delivered: number;
+  cancelled: number;
+  walk_in: number;
+  flagged: number;
+  kg: number;
+  by_service: Partial<Record<ServiceCode, number>>;
+  revenue: number;
+  gst: number;
+  plans_sold: number;
+  active_plans: number;
+};

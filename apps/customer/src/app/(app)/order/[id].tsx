@@ -5,21 +5,25 @@ import {
   SLOTS,
   Stepper,
   acknowledgeDamage,
+  ago,
   cancelOrder,
   customerLabel,
   dayLabel,
   fetchDamage,
   fetchOrder,
   fetchOrderItems,
+  fetchOrderPartnerLocation,
   fetchPhotos,
+  mapsLink,
   stageTone,
+  useLocationsLive,
   useOrdersLive,
   useQuery,
 } from '@yellobox/core';
 import { Button, Card, Notice, Pill, Screen, Text, space } from '@yellobox/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
 
 export default function OrderDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -27,6 +31,7 @@ export default function OrderDetail() {
   const items = useQuery(() => fetchOrderItems(id), [id]);
   const photos = useQuery(() => fetchPhotos(id), [id]);
   const damage = useQuery(() => fetchDamage(id), [id]);
+  const where = useQuery(() => fetchOrderPartnerLocation(id), [id]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -36,6 +41,7 @@ export default function OrderDetail() {
     damage.refresh();
   }, [order.refresh, photos.refresh, damage.refresh]);
   useOrdersLive(refresh);
+  useLocationsLive(where.refresh);
 
   const o = order.data;
   const canCancel = o && (o.stage === 'requested' || o.stage === 'pickup_assigned');
@@ -56,6 +62,14 @@ export default function OrderDetail() {
             <Pill label={customerLabel(o.stage)} tone={stageTone(o.stage)} />
             {o.stage === 'cancelled' ? <Text muted>This order was cancelled.</Text> : <Stepper stage={o.stage} />}
           </Card>
+
+          {(o.stage === 'pickup_assigned' || o.stage === 'out_for_delivery') && where.data ? (
+            <Card>
+              <Text variant="heading">{o.stage === 'pickup_assigned' ? 'Your pickup partner' : 'Your delivery partner'}</Text>
+              <Text variant="small" muted>{`Location updated ${ago(where.data.updated_at)}`}</Text>
+              <Button title="See on map" icon="map-outline" kind="secondary" small onPress={() => Linking.openURL(mapsLink(where.data!.lat, where.data!.lng))} />
+            </Card>
+          ) : null}
 
           {damage.data?.length ? (
             <Card>

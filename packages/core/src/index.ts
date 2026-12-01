@@ -6,3 +6,5 @@ export * from './data';
 export * from './PhoneSignIn';
 export * from './OrderViews';
 export * from './flow';
+export * from './extras';
+export * from './Updates';
