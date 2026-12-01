@@ -6,6 +6,7 @@ import {
   dayLabel,
   estimateKg,
   fetchClosures,
+  fetchServiceAreas,
   fetchServices,
   fetchSettings,
   inr,
@@ -27,6 +28,7 @@ export default function Book() {
   const { profile, refreshProfile } = useAuth();
   const closures = useQuery(fetchClosures, []);
   const services = useQuery(fetchServices, []);
+  const areas = useQuery(fetchServiceAreas, []);
   const settings = useQuery(() => fetchSettings(profile?.station_id ?? ''), [profile?.station_id]);
 
   const [service, setService] = useState<ServiceCode>(params.service && SERVICES[params.service] ? params.service : 'everyday');
@@ -122,6 +124,9 @@ export default function Book() {
 
       <Card>
         <Field label="Pickup address" value={address} onChangeText={setAddress} multiline placeholder="House, street, area" />
+        {areas.data?.length ? (
+          <Text variant="small" muted>{`We pick up in ${areas.data.map((a) => a.name).join(', ')}.`}</Text>
+        ) : null}
       </Card>
 
       <Card flat>

@@ -129,3 +129,55 @@ select public.assign_partner((select id from public.orders limit 1), '00000000-0
 -- @customer cannot receive crates EXPECT FAIL
 set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000c',true);
 select public.station_receive((select id from public.orders limit 1), 'X-1234');
+-- @counter sale needs staff EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000c',true);
+select public.staff_sell_plan('+919800000003', 'solo', 'cash');
+-- @owner sells a plan at the counter
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select public.staff_sell_plan('+919800000003', 'solo', 'cash')->>'ok' as sold;
+select public.staff_sell_plan('+919800000099', 'solo', 'cash')->>'ok' as unknown_number;
+-- @customer sees their plan and payment
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000c',true);
+select plan_code, ends_on - starts_on as days from public.subscriptions;
+select amount_inr, method, status from public.payments where plan_code is not null;
+-- @second plan starts after the first
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select public.staff_sell_plan('+919800000003', 'couple', 'upi')->>'ok' as sold;
+reset role;
+select (select starts_on from public.subscriptions where plan_code = 'couple') = (select ends_on + 1 from public.subscriptions where plan_code = 'solo') as back_to_back;
+-- @customer starts an online payment
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000c',true);
+select public.start_plan_payment('small')->>'ok' as started;
+select status, method from public.payments where plan_code = 'small';
+-- @customer confirms own payment EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000c',true);
+select public.confirm_plan_payment((select id from public.payments where plan_code = 'small'), 'fake');
+-- @webhook confirms the payment once
+reset role;
+select set_config('test.pay', (select id::text from public.payments where plan_code = 'small'), false) is not null as found;
+set role service_role;
+select public.confirm_plan_payment(current_setting('test.pay')::uuid, 'plink_1')->>'message' as first;
+select public.confirm_plan_payment(current_setting('test.pay')::uuid, 'plink_1')->>'message' as second;
+reset role;
+select count(*) as plans from public.subscriptions where customer_id = '00000000-0000-0000-0000-00000000000c';
+-- @guest cannot start a payment
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000e',true);
+select public.start_plan_payment('solo')->>'ok' as started;
+-- @partner gets an alert when assigned
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',true);
+select body from public.notifications order by created_at;
+-- @owner reads the report
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select r->>'orders' as orders, r->>'plans_sold' as plans_sold, r->>'revenue' as revenue from (select public.station_report(public.today_ist() - 30, public.today_ist() + 30) r) x;
+-- @partner reads the report EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',true);
+select public.station_report(public.today_ist() - 30, public.today_ist());
+-- @owner edits prices, holidays and service area
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+update public.services set rate_per_kg = 38 where code = 'everyday' returning rate_per_kg;
+update public.station_settings set gst_enabled = true returning gst_enabled;
+insert into public.service_areas (station_id, name, pincode) values ('00000000-0000-4000-8000-000000000001', 'East Tambaram', '600059') returning name;
+insert into public.closures (station_id, day, name) values ('00000000-0000-4000-8000-000000000001', public.today_ist() + 9, 'Test holiday') returning name;
+-- @partner edits prices EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',true);
+insert into public.service_areas (station_id, name) values ('00000000-0000-4000-8000-000000000001', 'Nope');

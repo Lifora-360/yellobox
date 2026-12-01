@@ -1,4 +1,4 @@
-import { prettyPhone, supabase, useAuth } from '@yellobox/core';
+import { UpdatesCard, prettyPhone, supabase, useAuth } from '@yellobox/core';
 import { Button, Card, Field, Screen, Text, useTheme } from '@yellobox/ui';
 import { useState } from 'react';
 
@@ -33,6 +33,7 @@ export default function Me() {
         {msg ? <Text variant="small" color={msg === 'Saved' ? t.success : t.danger}>{msg}</Text> : null}
         <Button title="Save" loading={saving} onPress={save} />
       </Card>
+      <UpdatesCard />
       <Card flat>
         <Text variant="heading">Help</Text>
         <Text muted>Call or WhatsApp the station: +91 96 00 66 11 45</Text>
