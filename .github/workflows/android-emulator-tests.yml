@@ -56,6 +56,8 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
           script: |
@@ -64,11 +66,15 @@ jobs:
             adb wait-for-device
             adb shell setprop persist.sys.timezone Asia/Kolkata || adb shell service call alarm 3 s16 Asia/Kolkata || true
             adb shell date
+            sleep 30
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
+            adb logcat -c || true
             adb install -r apks/yellobox-customer.apk
             adb install -r apks/yellobox-station.apk
             adb install -r apks/yellobox-partner.apk
             mkdir -p e2e-results
             maestro test e2e/1-customer.yaml e2e/2-station.yaml e2e/3-partner.yaml --format junit --output e2e-results/report.xml --test-output-dir e2e-results || echo "FAILED" > e2e-results/FAILED
+            adb logcat -d -v time AndroidRuntime:E ReactNativeJS:V ReactNative:V '*:S' > e2e-results/app-log.txt || true
 
       - name: Publish screenshots and report
         if: always()
@@ -79,7 +85,7 @@ jobs:
           cd ..
           gh release view e2e-results --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create e2e-results --repo "$GITHUB_REPOSITORY" --prerelease --title "Emulator test results" --notes "Latest Android emulator test run: screenshots and report."
-          gh release upload e2e-results e2e-results.zip e2e-results/*.png e2e-results/report.xml --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh release upload e2e-results e2e-results.zip e2e-results/*.png e2e-results/report.xml e2e-results/app-log.txt --repo "$GITHUB_REPOSITORY" --clobber || true
 
       - name: Fail if a flow failed
         if: always()

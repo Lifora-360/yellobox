@@ -8,6 +8,9 @@ env:
 - launchApp:
     clearState: true
     permissions: { all: allow }
+- tapOn:
+    text: "Wait"
+    optional: true
 - runFlow: sign-in.yaml
 - extendedWaitUntil:
     visible: "What needs cleaning\\?"
