@@ -28,6 +28,7 @@ export type Profile = {
   station_id: string | null;
   full_name: string | null;
   phone: string | null;
+  email: string | null;
   address: string | null;
   area: string | null;
   referral_code: string | null;

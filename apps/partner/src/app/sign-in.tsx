@@ -1,5 +1,5 @@
-import { PhoneSignIn } from '@yellobox/core';
+import { SignIn } from '@yellobox/core';
 
-export default function SignIn() {
-  return <PhoneSignIn appName="Partner app" intro="Use the mobile number the station registered for you." />;
+export default function SignInScreen() {
+  return <SignIn appName="Partner app" intro="Sign in with the Gmail address the station registered for you." />;
 }

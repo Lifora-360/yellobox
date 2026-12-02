@@ -207,3 +207,36 @@ select public.station_advance(current_setting('test.walk')::uuid, 'cleaning')->>
 select public.station_advance(current_setting('test.walk')::uuid, 'cleaned')->>'ok' as c2;
 select public.station_hand_back(current_setting('test.walk')::uuid, 'W-1001')->>'message' as handed;
 select stage, delivery_seal from public.orders where id = current_setting('test.walk')::uuid;
+-- @owner invites a partner by Gmail, who then signs in with Google
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+insert into public.team_invites (email, role, station_id, full_name) values ('Kumar.Partner@Gmail.com ', 'partner', '00000000-0000-4000-8000-000000000001', 'Kumar') returning email;
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000f1', 'kumar.partner@gmail.com', '{"full_name":"Kumar S"}');
+select role, full_name, email, station_id is not null as has_station from public.profiles where id = '00000000-0000-0000-0000-0000000000f1';
+select count(*) as invites_left from public.team_invites where email is not null;
+-- @customer invites someone EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000d',true);
+insert into public.team_invites (email, role, station_id) values ('x@gmail.com', 'partner', '00000000-0000-4000-8000-000000000001');
+-- @new Google user becomes a customer with their name
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000f2', 'lakshmi@gmail.com', '{"full_name":"Lakshmi R"}');
+select role, full_name, email, phone from public.profiles where id = '00000000-0000-0000-0000-0000000000f2';
+-- @Google customer saves a free number, and is told to visit the station for a walk-in number
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000f2',true);
+select public.set_my_phone('+919833333333')->>'ok' as free_number;
+select public.set_my_phone('+919811111111')->>'ok' as walk_in_number;
+select public.set_my_phone('12345')->>'ok' as bad_number;
+-- @customer cannot link accounts EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000f2',true);
+select public.staff_link_customer('+919811111111', 'lakshmi@gmail.com');
+-- @staff links the walk-in record to the Google account
+reset role;
+insert into public.orders (station_id, customer_id, service, pickup_date, slot, address)
+select '00000000-0000-4000-8000-000000000001', id, 'everyday', public.today_ist() + 2, 'morning', 'x' from public.profiles where phone = '+919811111111';
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select public.staff_link_customer('+919811111111', 'nobody@gmail.com')->>'ok' as unknown;
+select public.staff_link_customer('+919811111111', 'kumar.partner@gmail.com')->>'ok' as team_member;
+select public.staff_link_customer('+919811111111', 'LAKSHMI@gmail.com')->>'message' as linked;
+reset role;
+select phone, address, (select count(*) from public.orders where customer_id = p.id) as orders from public.profiles p where id = '00000000-0000-0000-0000-0000000000f2';
+select count(*) as old_active from public.profiles where full_name = 'Lakshmi' and active;

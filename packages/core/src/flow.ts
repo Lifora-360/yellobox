@@ -70,6 +70,18 @@ export async function staffAddCustomer(phone: string, name: string, address?: st
   return error ? { ok: false, message: error.message } : data;
 }
 
+/** The customer's own mobile number. No SMS code; a number already on another account is linked at the counter. */
+export async function setMyPhone(phone: string): Promise<{ ok: boolean; message: string }> {
+  const { data, error } = await supabase.rpc('set_my_phone', { p_phone: phone });
+  return error ? { ok: false, message: error.message } : data;
+}
+
+/** Staff move a customer's earlier phone record (walk-ins, counter plans) onto the Google account they now use. */
+export async function staffLinkCustomer(phone: string, email: string): Promise<{ ok: boolean; message: string }> {
+  const { data, error } = await supabase.rpc('staff_link_customer', { p_phone: phone, p_email: email });
+  return error ? { ok: false, message: error.message } : data;
+}
+
 export const cancelOrder = (orderId: string) => call('cancel_order', { p_order: orderId });
 export const acknowledgeDamage = (reportId: string) => call('acknowledge_damage', { p_report: reportId });
 export const assignPartner = (orderId: string, partnerId: string, leg: 'pickup' | 'delivery') =>

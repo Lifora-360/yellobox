@@ -1,4 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { toE164 } from './domain';
@@ -13,9 +15,9 @@ const ALLOWED: Record<AppKind, Role[]> = {
 };
 
 const WRONG_APP: Record<AppKind, string> = {
-  customer: 'This number belongs to a YelloBox team member. Please use the partner or station app.',
-  partner: 'This number isn’t registered as a YelloBox partner. Ask the station to add you, or use the customer app.',
-  station: 'This number isn’t registered as station staff. Ask the owner to add you.',
+  customer: 'This account belongs to a YelloBox team member. Please use the partner or station app.',
+  partner: 'This Google account isn’t registered as a YelloBox partner. Ask the station to add your Gmail address, or use the customer app.',
+  station: 'This Google account isn’t registered as station staff. Ask the owner to add your Gmail address.',
 };
 
 type AuthState = {
@@ -24,6 +26,7 @@ type AuthState = {
   profile: Profile | null;
   loading: boolean;
   notice: string | null;
+  signInWithGoogle: () => Promise<string | null>;
   sendCode: (phone: string) => Promise<string | null>;
   verifyCode: (phone: string, code: string) => Promise<string | null>;
   continueAsGuest: () => Promise<string | null>;
@@ -87,6 +90,25 @@ export function AuthProvider({ app, children }: { app: AppKind; children: ReactN
       profile,
       loading,
       notice,
+      async signInWithGoogle() {
+        setNotice(null);
+        const redirectTo = Linking.createURL('auth');
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
+        });
+        if (error || !data?.url) return friendly(error?.message ?? 'Google sign-in isn’t available right now.');
+        const res = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+        if (res.type !== 'success') return null; // closed the Google window
+        const back = new URL(res.url);
+        const params = new URLSearchParams(back.search || back.hash.replace(/^#/, ''));
+        const failed = params.get('error_description') ?? params.get('error');
+        if (failed) return friendly(failed);
+        const code = params.get('code');
+        if (!code) return 'Google sign-in didn’t finish. Please try again.';
+        const { error: swapError } = await supabase.auth.exchangeCodeForSession(code);
+        return swapError ? friendly(swapError.message) : null;
+      },
       async sendCode(phone) {
         setNotice(null);
         const e164 = toE164(phone);
@@ -131,6 +153,7 @@ function friendly(msg: string) {
   if (/expired|invalid/i.test(msg)) return 'That code didn’t work. Check it or ask for a new one.';
   if (/rate|too many/i.test(msg)) return 'Too many attempts. Please wait a minute and try again.';
   if (/phone provider|sms provider|error sending/i.test(msg)) return 'We couldn’t send a code right now. Please try again later.';
-  if (/anonymous sign-ins are disabled/i.test(msg)) return 'Guest checkout isn’t available yet. Please sign in with your number.';
+  if (/anonymous sign-ins are disabled/i.test(msg)) return 'Guest checkout isn’t available yet. Please sign in with Google.';
+  if (/provider is not enabled|unsupported provider/i.test(msg)) return 'Google sign-in isn’t switched on yet. The station is setting it up.';
   return msg;
 }

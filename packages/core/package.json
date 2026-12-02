@@ -12,6 +12,8 @@
     "react": "*",
     "react-native": "*",
     "@supabase/supabase-js": "*",
-    "@react-native-async-storage/async-storage": "*"
+    "@react-native-async-storage/async-storage": "*",
+    "expo-linking": "*",
+    "expo-web-browser": "*"
   }
 }

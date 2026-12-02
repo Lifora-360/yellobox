@@ -53,7 +53,7 @@ export default function Plans() {
       ) : null}
 
       <Text muted>30 days of pickups. Buying again adds 30 days after your current plan ends.</Text>
-      {guest ? <Notice text="Sign in with your mobile number (Me tab) to buy a plan." /> : null}
+      {guest ? <Notice text="Sign out and sign in with Google (Me tab) to buy a plan." /> : null}
       {plans.error ? <Text muted>{plans.error}</Text> : null}
       {!plans.loading && !plans.data?.length ? <Empty icon="pricetag-outline" title="No plans yet" /> : null}
       {(plans.data ?? []).map((p) => (
