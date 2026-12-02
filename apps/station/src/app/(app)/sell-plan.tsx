@@ -36,7 +36,7 @@ export default function SellPlan() {
       <Text muted>Take the payment first, then start the plan here. The customer sees it in their app straight away.</Text>
       {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}
       <Card>
-        <Field label="Customer’s mobile number" keyboardType="phone-pad" value={phone} onChangeText={setPhone} placeholder="98765 43210" />
+        <Field label="Customer’s mobile number" keyboardType="number-pad" maxLength={14} value={phone} onChangeText={setPhone} placeholder="Type 10 digits" hint="For example 98765 43210" />
         <Text variant="small" muted>Plan</Text>
         <Chips options={(plans.data ?? []).map((p) => ({ key: p.code, label: `${p.name} ${inr(p.price_inr)}` }))} value={plan} onChange={setPlan} />
         <Text variant="small" muted>Paid by</Text>

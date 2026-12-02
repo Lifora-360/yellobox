@@ -19,37 +19,72 @@ function NeedCamera({ request }: { request: () => void }) {
   );
 }
 
-/** Scan a seal QR. `allowTyping` shows a box to type the code when the station allows it. */
-export function SealScanner({ onScan, onCancel, allowTyping, hint }: { onScan: (code: string) => void; onCancel?: () => void; allowTyping?: boolean; hint?: string }) {
+const SEAL_RE = /^[A-Z0-9-]{4,32}$/;
+
+/**
+ * Scan a seal QR, or type the code printed on the seal when the QR won't scan.
+ * A QR that isn't a YelloBox seal is ignored here, with a note, so the person can try again.
+ */
+export function SealScanner({ onScan, onCancel, hint }: { onScan: (code: string) => void; onCancel?: () => void; allowTyping?: boolean; hint?: string }) {
   const [permission, request] = useCameraPermissions();
   const [done, setDone] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
-  if (!permission) return <Text muted>Checking camera access…</Text>;
-  if (!permission.granted) return <NeedCamera request={request} />;
+  const code = cleanSeal(typed);
+
+  const typing = (
+    <Card>
+      <Text variant="heading">Or type the seal number</Text>
+      <Text variant="small" muted>It’s printed under the QR, for example TEST-001.</Text>
+      <Field label="Seal number" autoCapitalize="characters" autoCorrect={false} value={typed} onChangeText={setTyped} placeholder="TEST-001" />
+      {typed && !SEAL_RE.test(code) ? <Text variant="small" muted>Use letters, numbers and dashes, 4 to 32 long.</Text> : null}
+      <Button
+        title="Use this number"
+        icon="checkmark"
+        disabled={done || !SEAL_RE.test(code)}
+        onPress={() => {
+          setDone(true);
+          onScan(code);
+        }}
+      />
+    </Card>
+  );
+
   return (
     <View style={{ gap: space.md }}>
-      <View style={{ height: 300, borderRadius: 24, overflow: 'hidden', backgroundColor: '#000' }}>
-        <CameraView
-          style={{ flex: 1 }}
-          facing="back"
-          barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-          onBarcodeScanned={
-            done
-              ? undefined
-              : ({ data }) => {
-                  setDone(true);
-                  onScan(cleanSeal(data));
-                }
-          }
-        />
-      </View>
-      <Text muted style={{ textAlign: 'center' }}>{hint ?? 'Point the camera at the QR code on the seal.'}</Text>
-      {allowTyping ? (
-        <View style={{ gap: space.sm }}>
-          <Field label="Or type the seal code" autoCapitalize="characters" value={typed} onChangeText={setTyped} />
-          <Button title="Use this code" kind="secondary" disabled={cleanSeal(typed).length < 4} onPress={() => onScan(cleanSeal(typed))} />
-        </View>
-      ) : null}
+      {!permission ? (
+        <Text muted>Checking camera access…</Text>
+      ) : !permission.granted ? (
+        <NeedCamera request={request} />
+      ) : (
+        <>
+          <View style={{ height: 280, borderRadius: 24, overflow: 'hidden', backgroundColor: '#000' }}>
+            <CameraView
+              style={{ flex: 1 }}
+              facing="back"
+              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+              onBarcodeScanned={
+                done || paused
+                  ? undefined
+                  : ({ data }) => {
+                      const c = cleanSeal(data);
+                      if (!SEAL_RE.test(c)) {
+                        setNote('That QR isn’t a YelloBox seal. Point at the seal’s QR, or type the number below.');
+                        setPaused(true);
+                        setTimeout(() => setPaused(false), 2000);
+                        return;
+                      }
+                      setDone(true);
+                      onScan(c);
+                    }
+              }
+            />
+          </View>
+          <Text muted style={{ textAlign: 'center' }}>{note ?? hint ?? 'Point the camera at the QR code on the seal.'}</Text>
+        </>
+      )}
+      {typing}
       {onCancel ? <Button title="Cancel" kind="secondary" onPress={onCancel} /> : null}
     </View>
   );

@@ -13,10 +13,12 @@ import {
   fetchOrderItems,
   fetchPartners,
   fetchPhotos,
-  fetchSettings,
+  pickupWhen,
   stageTone,
   stationAdvance,
   stationDispatch,
+  stationHandBack,
+  reportDamage,
   stationReceive,
   uploadEvidence,
   useAuth,
@@ -31,7 +33,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
-type Mode = { kind: 'view' } | { kind: 'receive' } | { kind: 'dispatch' } | { kind: 'photo'; photoKind: PhotoKind };
+type Mode = { kind: 'view' } | { kind: 'receive' } | { kind: 'dispatch' } | { kind: 'handback' } | { kind: 'damage' } | { kind: 'photo'; photoKind: PhotoKind };
 
 export default function StationOrder() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -42,11 +44,12 @@ export default function StationOrder() {
   const damage = useQuery(() => fetchDamage(id), [id]);
   const events = useQuery(() => fetchOrderEvents(id), [id]);
   const partners = useQuery(fetchPartners, []);
-  const settings = useQuery(() => fetchSettings(profile?.station_id ?? ''), [profile?.station_id]);
   const [mode, setMode] = useState<Mode>({ kind: 'view' });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [weight, setWeight] = useState('');
+  const [dItem, setDItem] = useState('');
+  const [dNote, setDNote] = useState('');
 
   const refresh = useCallback(() => {
     order.refresh();
@@ -66,7 +69,6 @@ export default function StationOrder() {
     );
   }
 
-  const allowTyping = settings.data ? !settings.data.require_scan : false;
   const isManager = profile?.staff_level === 'owner' || profile?.staff_level === 'manager';
   const partnerName = (pid: string | null) => partners.data?.find((p) => p.id === pid)?.full_name ?? (pid ? 'Partner' : 'Not assigned');
   const partnerOptions = (partners.data ?? []).map((p) => ({ key: p.id, label: p.full_name ?? p.phone ?? 'Partner' }));
@@ -80,18 +82,53 @@ export default function StationOrder() {
     refresh();
   }
 
-  if (mode.kind === 'receive' || mode.kind === 'dispatch') {
+  if (mode.kind === 'receive' || mode.kind === 'dispatch' || mode.kind === 'handback') {
     const receiving = mode.kind === 'receive';
     return (
       <Screen>
-        <Text variant="title">{receiving ? 'Check the pickup seal' : 'Seal the clean crate'}</Text>
+        <Text variant="title">{receiving ? 'Check the pickup seal' : mode.kind === 'handback' ? 'Seal and hand back' : 'Seal the clean crate'}</Text>
         <Text muted>{receiving ? `Scan the seal on the crate. It should be ${o.pickup_seal}.` : 'Fix a new seal on the packed crate and scan it.'}</Text>
         <SealScanner
-          allowTyping={allowTyping}
           onCancel={() => setMode({ kind: 'view' })}
-          onScan={(code) => run(receiving ? stationReceive(o.id, code, Number(weight) || undefined) : stationDispatch(o.id, code))}
+          onScan={(code) =>
+            run(receiving ? stationReceive(o.id, code, Number(weight) || undefined) : mode.kind === 'handback' ? stationHandBack(o.id, code) : stationDispatch(o.id, code))
+          }
         />
         {busy ? <Text muted>Checking…</Text> : null}
+      </Screen>
+    );
+  }
+
+  if (mode.kind === 'damage') {
+    return (
+      <Screen>
+        <Text variant="title">Record existing damage</Text>
+        <Field label="Which item" value={dItem} onChangeText={setDItem} placeholder="Kadai" />
+        <Field label="What’s wrong" value={dNote} onChangeText={setDNote} placeholder="Handle loose, dent on rim" />
+        {dItem.trim() && dNote.trim() ? (
+          <EvidenceCamera
+            hint="Photograph the damage up close."
+            onCancel={() => setMode({ kind: 'view' })}
+            onTaken={async (uri) => {
+              setBusy(true);
+              const err = await reportDamage(o.id, dItem.trim(), dNote.trim(), uri);
+              setBusy(false);
+              if (!err) {
+                setDItem('');
+                setDNote('');
+              }
+              setMsg({ ok: !err, text: err ?? 'Damage recorded. Show it to the customer.' });
+              setMode({ kind: 'view' });
+              refresh();
+            }}
+          />
+        ) : (
+          <>
+            <Text muted>Fill in both boxes, then the camera opens.</Text>
+            <Button title="Cancel" kind="secondary" onPress={() => setMode({ kind: 'view' })} />
+          </>
+        )}
+        {busy ? <Text muted>Uploading…</Text> : null}
       </Screen>
     );
   }
@@ -125,7 +162,7 @@ export default function StationOrder() {
       <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => router.back()} />
       <View style={{ gap: space.xs }}>
         <Text variant="title">{o.code}</Text>
-        <Text muted>{`${SERVICES[o.service].name} · ${dayLabel(o.pickup_date)}, ${SLOTS[o.slot]}`}</Text>
+        <Text muted>{`${SERVICES[o.service].name} · ${o.walk_in ? 'Walk-in' : pickupWhen(o)}${o.speed === 'express' ? ' · Express' : ''}`}</Text>
         <Pill label={STAGE_LABEL[o.stage]} tone={stageTone(o.stage)} />
       </View>
       {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}
@@ -160,8 +197,10 @@ export default function StationOrder() {
 
       {o.stage === 'at_station' ? (
         <Card>
-          <Text variant="heading">Opened and checked</Text>
-          {photoButton('arrival', 'Photo on opening')}
+          <Text variant="heading">{o.walk_in ? 'Check in with the customer' : 'Opened and checked'}</Text>
+          {o.walk_in ? <Text variant="small" muted>Count the items with the customer, photograph them, and note any damage before washing.</Text> : null}
+          {photoButton(o.walk_in ? 'walk_in' : 'arrival', o.walk_in ? 'Photo of the items' : 'Photo on opening')}
+          <Button title="Record damage" icon="alert-circle-outline" kind="secondary" small onPress={() => setMode({ kind: 'damage' })} />
           <Button title="Start washing" icon="water-outline" loading={busy} onPress={() => run(stationAdvance(o.id, 'cleaning'))} />
         </Card>
       ) : null}
@@ -173,7 +212,15 @@ export default function StationOrder() {
         </Card>
       ) : null}
 
-      {o.stage === 'at_station' || o.stage === 'cleaning' || o.stage === 'cleaned' ? (
+      {o.walk_in && o.stage === 'cleaned' ? (
+        <Card>
+          <Text variant="heading">Hand back at the counter</Text>
+          {photoButton('cleaned', 'Photo of clean items')}
+          <Button title="Seal and hand back" icon="qr-code-outline" onPress={() => setMode({ kind: 'handback' })} />
+        </Card>
+      ) : null}
+
+      {!o.walk_in && (o.stage === 'at_station' || o.stage === 'cleaning' || o.stage === 'cleaned') ? (
         <Card>
           <Text variant="heading">Delivery partner</Text>
           {partnerOptions.length ? (
@@ -220,6 +267,7 @@ export default function StationOrder() {
         <Line label="Weight" value={o.weight_kg != null ? `${o.weight_kg} kg` : o.est_kg != null ? `About ${o.est_kg} kg` : '—'} />
         {o.fragile ? <Line label="Fragile" value={o.fragile_note ?? 'Yes'} /> : null}
         <Line label="Address" value={o.address} />
+        {o.speed === 'express' ? <Line label="Express" value={`Back within the hour · ₹${o.express_fee}`} /> : null}
       </Card>
 
       <Card>

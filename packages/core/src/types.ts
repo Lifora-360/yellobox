@@ -6,6 +6,7 @@ export type AppKind = 'customer' | 'partner' | 'station';
 
 export type ServiceCode = 'everyday' | 'heavy' | 'pooja' | 'silver';
 export type Slot = 'morning' | 'evening';
+export type Speed = 'regular' | 'express';
 
 /** Order stages, in order. `cancelled` sits outside the flow. */
 export const STAGES = [
@@ -54,6 +55,9 @@ export type Order = {
   delivery_seal: string | null;
   walk_in: boolean;
   flag: string | null;
+  pickup_time: string | null;
+  speed: Speed;
+  express_fee: number;
   created_at: string;
 };
 
@@ -88,6 +92,10 @@ export type Settings = {
   min_kg: number;
   morning_slot: string;
   evening_slot: string;
+  express_fee: number;
+  express_minutes: number;
+  open_time: string;
+  close_time: string;
 };
 
 export type StationService = { station_id: string; code: ServiceCode; name: string; rate_per_kg: number; in_plan: boolean };

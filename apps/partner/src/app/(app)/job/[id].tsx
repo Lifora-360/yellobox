@@ -9,7 +9,7 @@ import {
   fetchOrder,
   fetchOrderItems,
   fetchPhotos,
-  fetchSettings,
+  pickupWhen,
   partnerCollect,
   partnerDeliver,
   reportDamage,
@@ -34,7 +34,6 @@ export default function Job() {
   const items = useQuery(() => fetchOrderItems(id), [id]);
   const photos = useQuery(() => fetchPhotos(id), [id]);
   const damage = useQuery(() => fetchDamage(id), [id]);
-  const settings = useQuery(() => fetchSettings(profile?.station_id ?? ''), [profile?.station_id]);
   const [mode, setMode] = useState<Mode>({ kind: 'view' });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -63,7 +62,6 @@ export default function Job() {
   const isDelivery = o.stage === 'out_for_delivery';
   const pickupPhotos = (photos.data ?? []).filter((p) => p.kind === 'pickup').length;
   const deliveryPhotos = (photos.data ?? []).filter((p) => p.kind === 'delivery').length;
-  const allowTyping = settings.data ? !settings.data.require_scan : false;
 
   const done = (ok: boolean, text: string) => {
     setMsg({ ok, text });
@@ -131,7 +129,6 @@ export default function Job() {
           {isPickup ? 'Fix a new seal on the crate and scan it.' : `Scan the seal on the crate. It should be ${o.delivery_seal}.`}
         </Text>
         <SealScanner
-          allowTyping={allowTyping}
           onCancel={() => setMode({ kind: 'view' })}
           onScan={async (code) => {
             setBusy(true);
@@ -151,7 +148,7 @@ export default function Job() {
       <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => router.back()} />
       <View style={{ gap: space.xs }}>
         <Text variant="title">{isDelivery ? 'Delivery' : 'Pickup'}</Text>
-        <Text muted>{`${o.code} · ${SERVICES[o.service].name} · ${dayLabel(o.pickup_date)}, ${SLOTS[o.slot]}`}</Text>
+        <Text muted>{`${o.code} · ${SERVICES[o.service].name} · ${pickupWhen(o)}${o.speed === 'express' ? ' · Express' : ''}`}</Text>
         <Pill label={STAGE_LABEL[o.stage]} tone={stageTone(o.stage)} />
       </View>
       {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}

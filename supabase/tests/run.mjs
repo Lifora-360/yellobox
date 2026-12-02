@@ -6,7 +6,8 @@ const db = new PGlite();
 await db.exec(`
 create role anon; create role authenticated; create role service_role;
 create schema auth;
-create table auth.users(id uuid primary key default gen_random_uuid(), phone text, is_anonymous boolean default false, raw_user_meta_data jsonb default '{}'::jsonb, created_at timestamptz default now());
+create table auth.users(id uuid primary key default gen_random_uuid(), instance_id uuid, aud text, role text, phone text, is_anonymous boolean default false, raw_app_meta_data jsonb default '{}'::jsonb, raw_user_meta_data jsonb default '{}'::jsonb, created_at timestamptz default now(), updated_at timestamptz, confirmation_token text, recovery_token text, email_change_token_new text, email_change text, phone_change text, phone_change_token text, email_change_token_current text, reauthentication_token text);
+create table auth.identities(id uuid primary key default gen_random_uuid(), provider_id text not null, user_id uuid not null references auth.users, identity_data jsonb not null, provider text not null, created_at timestamptz, updated_at timestamptz);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;
 grant usage on schema auth to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;

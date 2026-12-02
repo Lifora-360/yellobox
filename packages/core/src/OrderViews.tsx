@@ -29,13 +29,23 @@ export function dayLabel(iso: string) {
   return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
+/** "9:30 AM" from "09:30:00". */
+export function timeLabel(t: string) {
+  const [h, m] = t.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+/** "Today, 9:30 AM" or "Tomorrow, Morning" for orders booked before exact times. */
+export const pickupWhen = (o: Pick<Order, 'pickup_date' | 'pickup_time' | 'slot'>) =>
+  `${dayLabel(o.pickup_date)}, ${o.pickup_time ? timeLabel(o.pickup_time) : SLOTS[o.slot]}`;
+
 export const customerLabel = (stage: Stage) =>
   stage === 'cancelled' ? 'Cancelled' : CUSTOMER_STEPS[customerStep(stage)].label;
 
 /** One order as a tappable row. Customers see friendly step names; the team sees exact stages. */
 export function OrderCard({ order, audience, who, onPress }: { order: Order; audience: 'customer' | 'team'; who?: string; onPress?: () => void }) {
   const label = audience === 'customer' ? customerLabel(order.stage) : STAGE_LABEL[order.stage];
-  const sub = [order.code, who, `${dayLabel(order.pickup_date)} · ${SLOTS[order.slot]}`].filter(Boolean).join(' · ');
+  const sub = [order.code, who, order.walk_in ? 'Walk-in' : pickupWhen(order)].filter(Boolean).join(' · ');
   return (
     <View style={{ gap: space.sm }}>
       <Row
@@ -46,6 +56,7 @@ export function OrderCard({ order, audience, who, onPress }: { order: Order; aud
         right={<Pill label={label} tone={stageTone(order.stage)} />}
         onPress={onPress}
       />
+      {order.speed === 'express' ? <Pill label="Express" tone="accent" /> : null}
       {order.flag && audience === 'team' ? <Pill label={order.flag} tone="danger" /> : null}
       {order.fragile ? <Pill label={`Fragile${order.fragile_note ? ': ' + order.fragile_note : ''}`} tone="danger" /> : null}
     </View>

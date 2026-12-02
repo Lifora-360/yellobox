@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-const NUM_KEYS = ['gst_rate', 'extra_kg_rate', 'min_kg', 'turnaround_min_hours', 'turnaround_max_hours'] as const;
+const NUM_KEYS = ['gst_rate', 'extra_kg_rate', 'min_kg', 'turnaround_min_hours', 'turnaround_max_hours', 'express_fee'] as const;
 type NumKey = (typeof NUM_KEYS)[number];
 const num = (s: string) => (s.trim() === '' || isNaN(Number(s)) ? null : Number(s));
 
@@ -106,17 +106,20 @@ export default function Prices() {
             {numField('Extra kg over a plan (₹ per kg)', 'extra_kg_rate')}
             {numField('Minimum kg for a one-off order', 'min_kg')}
             <View style={{ flexDirection: 'row', gap: space.md }}>
-              <View style={{ flex: 1 }}>{numField('Turnaround from (hours)', 'turnaround_min_hours')}</View>
+              <View style={{ flex: 1 }}>{numField('Regular: back from (hours)', 'turnaround_min_hours')}</View>
               <View style={{ flex: 1 }}>{numField('to (hours)', 'turnaround_max_hours')}</View>
             </View>
             <Field label="Morning slot" value={s.morning_slot} onChangeText={(v) => set('morning_slot', v)} placeholder="7 to 10 AM" />
             <Field label="Evening slot" value={s.evening_slot} onChangeText={(v) => set('evening_slot', v)} placeholder="5 to 8 PM" />
-            <Text variant="small" muted>Seals</Text>
-            <Chips
-              options={[{ key: 'scan', label: 'Must scan' }, { key: 'type', label: 'Scan or type' }]}
-              value={s.require_scan ? 'scan' : 'type'}
-              onChange={(k) => set('require_scan', k === 'scan')}
-            />
+            <View style={{ flexDirection: 'row', gap: space.md }}>
+              <View style={{ flex: 1 }}>
+                <Field label="Pickups from" value={(s.open_time ?? '07:00').slice(0, 5)} onChangeText={(v) => set('open_time', v)} placeholder="07:00" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Field label="Last pickup" value={(s.close_time ?? '19:00').slice(0, 5)} onChangeText={(v) => set('close_time', v)} placeholder="19:00" />
+              </View>
+            </View>
+            {numField('Express fee (₹)', 'express_fee')}
           </Card>
         </>
       ) : null}
