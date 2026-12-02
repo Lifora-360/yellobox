@@ -6,8 +6,6 @@ name: Android emulator tests
 
 on:
   workflow_dispatch:
-  push:
-    branches: [android-emulator-tests]
   pull_request:
     paths: ['e2e/**', '.github/workflows/android-emulator-tests.yml']
   workflow_run:
@@ -24,7 +22,7 @@ concurrency:
 
 jobs:
   e2e:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
