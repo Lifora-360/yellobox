@@ -59,7 +59,11 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
           script: |
-            adb shell setprop persist.sys.timezone Asia/Kolkata
+            adb root || true
+            sleep 3
+            adb wait-for-device
+            adb shell setprop persist.sys.timezone Asia/Kolkata || adb shell service call alarm 3 s16 Asia/Kolkata || true
+            adb shell date
             adb install -r apks/yellobox-customer.apk
             adb install -r apks/yellobox-station.apk
             adb install -r apks/yellobox-partner.apk
