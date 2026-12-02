@@ -43,7 +43,13 @@ jobs:
         run: npx expo prebuild --platform android --no-install
       - name: Build the APK
         working-directory: apps/${{ matrix.app }}/android
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,x86_64
+        # Gradle sometimes can't reach its plugin server on the first try, so try up to three times.
+        run: |
+          for i in 1 2 3; do
+            ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,x86_64 && exit 0
+            echo "Build attempt $i failed, trying again in 30 seconds"; sleep 30
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: yellobox-${{ matrix.app }}-android
