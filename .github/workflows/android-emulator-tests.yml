@@ -6,6 +6,8 @@ name: Android emulator tests
 
 on:
   workflow_dispatch:
+  push:
+    branches: [android-emulator-tests]
   pull_request:
     paths: ['e2e/**', '.github/workflows/android-emulator-tests.yml']
   workflow_run:
