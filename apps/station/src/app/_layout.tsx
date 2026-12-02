@@ -19,6 +19,7 @@ function Navigator() {
       </Stack.Protected>
       <Stack.Protected guard={!profile}>
         <Stack.Screen name="sign-in" />
+        <Stack.Screen name="auth" />
       </Stack.Protected>
     </Stack>
   );
