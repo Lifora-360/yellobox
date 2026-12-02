@@ -3,6 +3,8 @@ import { Button, Card, Emblem, Row, Text, Screen, space, useTheme } from '@yello
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { PlanCard } from '../../../PlanCard';
+
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
@@ -26,16 +28,7 @@ export default function Home() {
         </View>
       </View>
 
-      <Card style={{ backgroundColor: t.primary }}>
-        <Text variant="label" color={t.onPrimary}>{profile?.role === 'guest' ? 'One-time pickup' : 'Your plan'}</Text>
-        <Text variant="title" color={t.onPrimary}>
-          {profile?.role === 'guest' ? 'Pay by weight, no account' : 'Daily pickups, sealed and clean'}
-        </Text>
-        <Text color={t.onPrimary} style={{ opacity: 0.8 }}>
-          Plans and daily limits arrive in phase 3. You can already see your orders here.
-        </Text>
-        <Button title="Book a pickup" kind="accent" icon="add" onPress={() => router.push('/book')} />
-      </Card>
+      <PlanCard />
 
       {active.length ? (
         <View style={{ gap: space.sm }}>

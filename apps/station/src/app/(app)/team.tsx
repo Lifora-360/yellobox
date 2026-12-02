@@ -64,7 +64,7 @@ export default function Team() {
       <Card>
         <Text variant="heading">Add someone</Text>
         <Field label="Name" value={name} onChangeText={setName} />
-        <Field label="Mobile number" keyboardType="phone-pad" value={phone} onChangeText={setPhone} placeholder="98765 43210" />
+        <Field label="Mobile number" keyboardType="number-pad" maxLength={14} value={phone} onChangeText={setPhone} placeholder="Type 10 digits" hint="For example 98765 43210" />
         <Chips options={kinds.map((k) => ({ key: k, label: KIND_LABEL[k] }))} value={kind} onChange={setKind} />
         <Button title="Add" icon="person-add-outline" loading={busy} onPress={add} />
       </Card>

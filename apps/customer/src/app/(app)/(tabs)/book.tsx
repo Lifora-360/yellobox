@@ -10,11 +10,13 @@ import {
   fetchServices,
   fetchSettings,
   inr,
+  isoDay,
   priceOrder,
+  timeLabel,
   useAuth,
   useQuery,
   type ServiceCode,
-  type Slot,
+  type Speed,
 } from '@yellobox/core';
 import { Button, Card, Chips, Counter, Field, Notice, Screen, Text, space } from '@yellobox/ui';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -22,6 +24,18 @@ import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 const SERVICE_KEYS = Object.keys(SERVICES) as ServiceCode[];
+
+/** Pickup times every hour between the station's first and last pickup. Today only shows times 30 minutes or more ahead. */
+function pickupTimes(day: string | null, open = '07:00', close = '19:00') {
+  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const now = new Date(Date.now() + (330 + new Date().getTimezoneOffset()) * 60_000);
+  const earliest = day === isoDay(new Date()) ? now.getHours() * 60 + now.getMinutes() + 30 : 0;
+  const out: string[] = [];
+  for (let m = toMin(open); m <= toMin(close); m += 60) {
+    if (m >= earliest) out.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+  }
+  return out;
+}
 
 export default function Book() {
   const params = useLocalSearchParams<{ service?: ServiceCode }>();
@@ -35,7 +49,8 @@ export default function Book() {
   const [items, setItems] = useState<Record<string, number>>({});
   const days = useMemo(() => bookableDays(closures.data ?? []), [closures.data]);
   const [day, setDay] = useState<string | null>(null);
-  const [slot, setSlot] = useState<Slot>('morning');
+  const [time, setTime] = useState<string | null>(null);
+  const [speed, setSpeed] = useState<Speed>('regular');
   const [crates, setCrates] = useState(1);
   const [fragile, setFragile] = useState<'no' | 'yes'>('no');
   const [fragileNote, setFragileNote] = useState('');
@@ -50,6 +65,12 @@ export default function Book() {
     if (!day && days.length) setDay(days.find((d) => !d.closed)?.day ?? null);
   }, [days, day]);
 
+  const times = useMemo(() => pickupTimes(day, settings.data?.open_time, settings.data?.close_time), [day, settings.data]);
+  useEffect(() => {
+    if (time && !times.includes(time)) setTime(null);
+  }, [times, time]);
+  const fee = settings.data?.express_fee ?? 20;
+
   const kg = estimateKg(service, items);
   const count = Object.values(items).reduce((a, b) => a + b, 0);
   const rate = services.data?.find((s) => s.code === service)?.rate_per_kg;
@@ -58,13 +79,16 @@ export default function Book() {
   async function submit() {
     setError(null);
     if (!day) return setError('Choose a pickup day.');
+    if (!time) return setError('Choose a pickup time.');
     if (!count) return setError('Add at least one item so we know what to bring.');
     if (!address.trim()) return setError('Add the pickup address.');
     setBusy(true);
     const res = await bookOrder({
       service,
       date: day,
-      slot,
+      slot: Number(time.slice(0, 2)) < 14 ? 'morning' : 'evening',
+      time,
+      speed,
       address,
       items: Object.entries(items).filter(([, q]) => q > 0).map(([name, qty]) => ({ name, qty })),
       crates,
@@ -101,17 +125,29 @@ export default function Book() {
           value={day}
           onChange={setDay}
         />
-        <Chips
+        <Text variant="small" muted>Pickup time</Text>
+        {times.length ? (
+          <Chips options={times.map((t) => ({ key: t, label: timeLabel(t) }))} value={time} onChange={setTime} />
+        ) : (
+          <Text muted>No pickup times left today. Choose another day.</Text>
+        )}
+      </Card>
+
+      <Card>
+        <Text variant="label" muted>How fast</Text>
+        <Chips<Speed>
           options={[
-            { key: 'morning' as Slot, label: settings.data?.morning_slot ?? 'Morning' },
-            { key: 'evening' as Slot, label: settings.data?.evening_slot ?? 'Evening' },
+            { key: 'regular', label: 'Regular' },
+            { key: 'express', label: `Express +₹${fee}` },
           ]}
-          value={slot}
-          onChange={setSlot}
+          value={speed}
+          onChange={setSpeed}
         />
-        {settings.data ? (
-          <Text variant="small" muted>{`Back to you ${settings.data.turnaround_min_hours} to ${settings.data.turnaround_max_hours} hours after pickup.`}</Text>
-        ) : null}
+        <Text variant="small" muted>
+          {speed === 'express'
+            ? `Back to you within ${settings.data?.express_minutes ?? 60} minutes of pickup, for ₹${fee} extra.`
+            : `Back to you ${settings.data?.turnaround_min_hours ?? 2} to ${settings.data?.turnaround_max_hours ?? 3} hours after pickup. No extra charge.`}
+        </Text>
       </Card>
 
       <Card>
@@ -134,6 +170,7 @@ export default function Book() {
         <Line label="Items" value={String(count)} />
         <Line label="About" value={`${kg.toFixed(1)} kg`} />
         {bill ? <Line label="Without a plan" value={inr(bill.total)} /> : null}
+        {speed === 'express' ? <Line label="Express" value={`+ ${inr(fee)}`} /> : null}
         <Text variant="small" muted>
           {SERVICES[service].inPlan
             ? 'Plan holders pay nothing for this up to their daily kg. The partner weighs the crate at your door.'

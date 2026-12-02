@@ -14,6 +14,7 @@ import {
   fetchOrderItems,
   fetchOrderPartnerLocation,
   fetchPhotos,
+  pickupWhen,
   mapsLink,
   stageTone,
   useLocationsLive,
@@ -55,7 +56,7 @@ export default function OrderDetail() {
         <>
           <View style={{ gap: space.xs }}>
             <Text variant="title">{SERVICES[o.service].name}</Text>
-            <Text muted>{`${o.code} · ${dayLabel(o.pickup_date)}, ${SLOTS[o.slot]}`}</Text>
+            <Text muted>{`${o.code} · ${pickupWhen(o)}${o.speed === 'express' ? ' · Express' : ''}`}</Text>
           </View>
           {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}
           <Card>

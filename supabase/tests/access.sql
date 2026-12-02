@@ -181,3 +181,29 @@ insert into public.closures (station_id, day, name) values ('00000000-0000-4000-
 -- @partner edits prices EXPECT FAIL
 set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',true);
 insert into public.service_areas (station_id, name) values ('00000000-0000-4000-8000-000000000001', 'Nope');
+-- @customer books a time and express
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000d',true);
+select public.book_order('everyday', public.today_ist() + 1, 'morning', '5 Lake St', '[]', 1, false, null, null, '16:30', 'express')->>'message' as msg;
+select slot, pickup_time, speed, express_fee from public.orders where speed = 'express';
+select public.book_order('everyday', public.today_ist() + 1, 'morning', '5 Lake St', '[]', 1, false, null, null, '23:00', 'regular')->>'message' as late;
+-- @staff adds a customer, who can later sign in
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select public.staff_add_customer('+919811111111', 'Lakshmi', '3 Temple St')->>'ok' as added;
+select public.staff_add_customer('+919800000002', 'Ravi', null)->>'ok' as team_number;
+reset role;
+select p.role, p.full_name, p.station_id is not null as has_station, u.phone from public.profiles p join auth.users u on u.id = p.id where p.phone = '+919811111111';
+-- @customer adds a customer EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000c',true);
+select public.staff_add_customer('+919811111112', 'X', null);
+-- @walk-in from check-in to hand back
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select public.station_walk_in('+919822222222', 'Meena', 'heavy', '[{"name":"Kadai","qty":2}]', 2.4, 1, false, null, 'regular')->>'message' as msg;
+reset role;
+select set_config('test.walk', (select id::text from public.orders where walk_in), false) is not null as found;
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select stage, weight_kg, walk_in from public.orders where id = current_setting('test.walk')::uuid;
+select public.station_hand_back(current_setting('test.walk')::uuid, 'W-1001')->>'ok' as too_early;
+select public.station_advance(current_setting('test.walk')::uuid, 'cleaning')->>'ok' as c1;
+select public.station_advance(current_setting('test.walk')::uuid, 'cleaned')->>'ok' as c2;
+select public.station_hand_back(current_setting('test.walk')::uuid, 'W-1001')->>'message' as handed;
+select stage, delivery_seal from public.orders where id = current_setting('test.walk')::uuid;

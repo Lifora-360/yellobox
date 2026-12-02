@@ -11,7 +11,7 @@
     "partner": "npm run start -w @yellobox/partner",
     "station": "npm run start -w @yellobox/station",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test:db": "TESTS=supabase/tests/access.sql node supabase/tests/run.mjs supabase/migrations/20261128000000_init.sql supabase/migrations/20261128010000_order_flow.sql supabase/migrations/20261128020000_harden_functions.sql supabase/migrations/20261201000000_plans_reports.sql supabase/seed.sql"
+    "test:db": "TESTS=supabase/tests/access.sql node supabase/tests/run.mjs supabase/migrations/20261128000000_init.sql supabase/migrations/20261128010000_order_flow.sql supabase/migrations/20261128020000_harden_functions.sql supabase/migrations/20261201000000_plans_reports.sql supabase/migrations/20261202000000_pickup_time_express.sql supabase/seed.sql"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1"

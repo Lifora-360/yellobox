@@ -3,7 +3,7 @@
  * the stage and the seal (supabase/migrations/20261128010000_order_flow.sql).
  */
 import { supabase } from './supabase';
-import type { StationService, Closure, DamageReport, Order, OrderEvent, OrderItem, Photo, PhotoKind, Profile, ServiceCode, Slot, Stage } from './types';
+import type { Speed, StationService, Closure, DamageReport, Order, OrderEvent, OrderItem, Photo, PhotoKind, Profile, ServiceCode, Slot, Stage } from './types';
 
 export type FlowResult = { ok: boolean; message: string; order?: Order | null };
 
@@ -23,6 +23,8 @@ export const bookOrder = (a: {
   fragile: boolean;
   fragileNote?: string;
   estKg?: number;
+  time?: string | null;
+  speed?: Speed;
 }) =>
   call('book_order', {
     p_service: a.service,
@@ -34,7 +36,39 @@ export const bookOrder = (a: {
     p_fragile: a.fragile,
     p_fragile_note: a.fragileNote ?? null,
     p_est_kg: a.estKg ?? null,
+    p_time: a.time ?? null,
+    p_speed: a.speed ?? 'regular',
   });
+
+/** A customer at the counter: finds or adds them by mobile, and checks the order in at the station. */
+export const stationWalkIn = (a: {
+  phone: string;
+  name: string;
+  service: ServiceCode;
+  items: { name: string; qty: number }[];
+  weightKg?: number;
+  crates: number;
+  fragile: boolean;
+  fragileNote?: string;
+  speed: Speed;
+}) =>
+  call('station_walk_in', {
+    p_phone: a.phone,
+    p_name: a.name,
+    p_service: a.service,
+    p_items: a.items,
+    p_weight: a.weightKg ?? null,
+    p_crates: a.crates,
+    p_fragile: a.fragile,
+    p_fragile_note: a.fragileNote ?? null,
+    p_speed: a.speed,
+  });
+export const stationHandBack = (orderId: string, seal: string) => call('station_hand_back', { p_order: orderId, p_seal: seal });
+
+export async function staffAddCustomer(phone: string, name: string, address?: string): Promise<{ ok: boolean; message: string }> {
+  const { data, error } = await supabase.rpc('staff_add_customer', { p_phone: phone, p_name: name, p_address: address ?? null });
+  return error ? { ok: false, message: error.message } : data;
+}
 
 export const cancelOrder = (orderId: string) => call('cancel_order', { p_order: orderId });
 export const acknowledgeDamage = (reportId: string) => call('acknowledge_damage', { p_report: reportId });
