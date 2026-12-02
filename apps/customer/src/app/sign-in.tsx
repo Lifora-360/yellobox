@@ -1,5 +1,5 @@
-import { PhoneSignIn } from '@yellobox/core';
+import { SignIn } from '@yellobox/core';
 
-export default function SignIn() {
-  return <PhoneSignIn appName="Customer app" intro="Use your mobile number. New numbers are registered in the next step." allowGuest />;
+export default function SignInScreen() {
+  return <SignIn appName="Customer app" intro="Sign in with your Google account. New customers are set up straight away." allowGuest />;
 }

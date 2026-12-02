@@ -6,10 +6,14 @@ import { useAuth } from './auth';
 import { prettyPhone, toE164 } from './domain';
 import { isConfigured } from './supabase';
 
-/** Phone + OTP sign-in, shared by all three apps. Each app passes its own wording. */
-export function PhoneSignIn({ appName, intro, allowGuest }: { appName: string; intro: string; allowGuest?: boolean }) {
+/**
+ * Sign-in shared by all three apps: Continue with Google. Each app passes its own wording.
+ * The mobile-number code is kept behind a small link for the older test accounts.
+ */
+export function SignIn({ appName, intro, allowGuest }: { appName: string; intro: string; allowGuest?: boolean }) {
   const t = useTheme();
-  const { sendCode, verifyCode, continueAsGuest, notice, app } = useAuth();
+  const { signInWithGoogle, sendCode, verifyCode, continueAsGuest, notice, app } = useAuth();
+  const [usePhone, setUsePhone] = useState(false);
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
@@ -36,14 +40,19 @@ export function PhoneSignIn({ appName, intro, allowGuest }: { appName: string; i
       </View>
       <Card>
         <Text variant="title">{sent ? 'Enter the code' : 'Sign in'}</Text>
-        <Text muted>{sent ? `We sent a 6-digit code to ${prettyPhone(toE164(phone)) || phone} by SMS.` : intro}</Text>
+        <Text muted>{sent ? `We sent a 6-digit code to ${prettyPhone(toE164(phone)) || phone} by SMS.` : usePhone ? 'Use the mobile number the station registered.' : intro}</Text>
         {!isConfigured ? (
           <Text variant="small" color={t.danger}>
             The app isn’t connected to the database yet. Add the Supabase URL and key to this app’s .env file.
           </Text>
         ) : null}
         {notice ? <Text variant="small" color={t.danger}>{notice}</Text> : null}
-        {!sent ? (
+        {!usePhone ? (
+          <>
+            {error ? <Text variant="small" color={t.danger}>{error}</Text> : null}
+            <Button title="Continue with Google" icon="logo-google" loading={busy} onPress={() => run(signInWithGoogle)} />
+          </>
+        ) : !sent ? (
           <>
             <Field
               label="Mobile number"
@@ -74,6 +83,12 @@ export function PhoneSignIn({ appName, intro, allowGuest }: { appName: string; i
             <Button title="Change number" kind="secondary" onPress={() => { setSent(false); setCode(''); setError(null); }} />
           </>
         )}
+        <Button
+          title={usePhone ? 'Back to Google sign-in' : 'Use a mobile number instead'}
+          kind="secondary"
+          small
+          onPress={() => { setUsePhone(!usePhone); setSent(false); setCode(''); setError(null); }}
+        />
       </Card>
       {allowGuest && !sent ? (
         <Card flat>
@@ -85,3 +100,6 @@ export function PhoneSignIn({ appName, intro, allowGuest }: { appName: string; i
     </Screen>
   );
 }
+
+/** Old name, kept so nothing breaks. */
+export const PhoneSignIn = SignIn;
