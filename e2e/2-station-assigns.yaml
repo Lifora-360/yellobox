@@ -1,0 +1,52 @@
+# Station (test manager): give the new pickup to the test partner, and look round the station screens.
+appId: app.yellobox.station
+---
+- launchApp:
+    appId: app.yellobox.station
+    clearState: true
+    permissions: { all: allow }
+- runFlow:
+    file: steps/sign-in.yaml
+    env: { PHONE: "9000000003", NAME: station }
+- extendedWaitUntil: { visible: "Orders", timeout: 30000 }
+- takeScreenshot: station-orders
+- scrollUntilVisible: { element: "${output.code} · .*", direction: DOWN, timeout: 30000 }
+- tapOn: "${output.code} · .*"
+- extendedWaitUntil: { visible: "Assign a pickup partner", timeout: 15000 }
+- tapOn: "Test Partner"
+- extendedWaitUntil: { visible: "Pickup partner", timeout: 15000 }
+- takeScreenshot: station-pickup-assigned
+- back
+- tapOn: "Customers"
+- extendedWaitUntil: { visible: "Add a customer", timeout: 15000 }
+- tapOn: "Add a customer"
+- tapOn:
+    text: "Type 10 digits"
+- inputText: "9000000008"
+- hideKeyboard
+- tapOn: "Add customer"
+- extendedWaitUntil: { visible: ".*(added|Add the customer).*", timeout: 15000 }
+- takeScreenshot: station-customers
+- tapOn: "More"
+- extendedWaitUntil: { visible: "Sell a plan", timeout: 15000 }
+- takeScreenshot: station-more
+- tapOn: "Sell a plan"
+- extendedWaitUntil: { visible: ".*mobile number", timeout: 15000 }
+- takeScreenshot: station-sell-plan
+- back
+- tapOn: "Partners on the road"
+- waitForAnimationToEnd
+- takeScreenshot: station-partners-live
+- back
+- tapOn: "Holidays"
+- waitForAnimationToEnd
+- takeScreenshot: station-holidays
+- back
+- tapOn: "Reports"
+- waitForAnimationToEnd
+- takeScreenshot: station-reports
+- back
+- tapOn: "Partners"
+- extendedWaitUntil: { visible: "Gmail address", timeout: 15000 }
+- takeScreenshot: station-team
+- back

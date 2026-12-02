@@ -1,0 +1,13 @@
+# Type a seal number on the seal screen. Needs SEAL.
+appId: app.yellobox.customer
+---
+- extendedWaitUntil:
+    visible: "Or type the seal number"
+    timeout: 20000
+- tapOn: "TEST-001"
+- inputText: ${SEAL}
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Use this number"
+    direction: DOWN
+- tapOn: "Use this number"

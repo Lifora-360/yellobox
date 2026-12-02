@@ -1,11 +1,13 @@
-# Shared sign-in with a test mobile number (Supabase test numbers, code 123456).
-# Called with PHONE set by the caller.
-appId: ${APP_ID}
+# Sign in with a test mobile number (Supabase test numbers, code 123456). Needs PHONE and NAME.
+appId: app.yellobox.customer
 ---
+- tapOn:
+    text: "Wait"
+    optional: true
 - extendedWaitUntil:
     visible: "Continue with Google"
     timeout: 90000
-- takeScreenshot: ${NAME}-01-sign-in
+- takeScreenshot: ${NAME}-sign-in
 - tapOn: "Use a mobile number instead"
 - tapOn: "10-digit mobile"
 - inputText: ${PHONE}

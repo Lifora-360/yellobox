@@ -1,0 +1,11 @@
+# Customer: the order shows as delivered.
+appId: app.yellobox.customer
+---
+- launchApp:
+    appId: app.yellobox.customer
+- tapOn: "Track"
+- extendedWaitUntil: { visible: "Your orders", timeout: 15000 }
+- scrollUntilVisible: { element: "${output.code} · .*", direction: DOWN, timeout: 30000 }
+- tapOn: "${output.code} · .*"
+- extendedWaitUntil: { visible: ".*[Dd]elivered.*", timeout: 30000 }
+- takeScreenshot: customer-delivered

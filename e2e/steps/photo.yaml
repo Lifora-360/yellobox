@@ -1,0 +1,13 @@
+# Take a photo with the in-app camera (the emulator's camera shows a test scene).
+appId: app.yellobox.customer
+---
+- tapOn:
+    text: "Allow camera"
+    optional: true
+- extendedWaitUntil:
+    visible: "Take photo"
+    timeout: 20000
+- tapOn: "Take photo"
+- extendedWaitUntil:
+    notVisible: "Uploading…"
+    timeout: 60000

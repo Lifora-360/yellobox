@@ -73,7 +73,7 @@ jobs:
             adb install -r apks/yellobox-station.apk
             adb install -r apks/yellobox-partner.apk
             mkdir -p e2e-results
-            maestro test e2e/1-customer.yaml e2e/2-station.yaml e2e/3-partner.yaml --format junit --output e2e-results/report.xml --test-output-dir e2e-results || echo "FAILED" > e2e-results/FAILED
+            maestro test e2e/full-day.yaml -e SEAL_P=P${{ github.run_id }}${{ github.run_attempt }} -e SEAL_D=D${{ github.run_id }}${{ github.run_attempt }} -e SEAL_W=W${{ github.run_id }}${{ github.run_attempt }} --format junit --output e2e-results/report.xml --test-output-dir e2e-results || echo "FAILED" > e2e-results/FAILED
             adb logcat -d -v time AndroidRuntime:E ReactNativeJS:V ReactNative:V '*:S' > e2e-results/app-log.txt || true
 
       - name: Publish screenshots and report
