@@ -1,0 +1,21 @@
+# Partner: sign in as the test partner and see the pickup the station just assigned.
+appId: app.yellobox.partner
+env:
+  APP_ID: app.yellobox.partner
+  NAME: partner
+  PHONE: "9000000002"
+---
+- launchApp:
+    clearState: true
+    permissions: { all: allow }
+- runFlow: sign-in.yaml
+- extendedWaitUntil:
+    visible: "Pickups to do"
+    timeout: 30000
+- takeScreenshot: partner-02-jobs
+- assertNotVisible: "No jobs right now"
+- tapOn: "Scan"
+- extendedWaitUntil:
+    visible: "Scan a seal"
+    timeout: 15000
+- takeScreenshot: partner-03-scan

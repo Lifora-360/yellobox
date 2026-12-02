@@ -1,0 +1,47 @@
+# Customer: sign in, see the plan card, book an Express pickup for tomorrow at 10 AM.
+appId: app.yellobox.customer
+env:
+  APP_ID: app.yellobox.customer
+  NAME: customer
+  PHONE: "9000000001"
+---
+- launchApp:
+    clearState: true
+    permissions: { all: allow }
+- runFlow: sign-in.yaml
+- extendedWaitUntil:
+    visible: "What needs cleaning\\?"
+    timeout: 30000
+- takeScreenshot: customer-02-home
+- tapOn: "Book"
+- extendedWaitUntil:
+    visible: "Book a pickup"
+    timeout: 15000
+- tapOn: "More Thattu \\(plate\\)"
+- tapOn: "More Thattu \\(plate\\)"
+- tapOn: "More Tumbler"
+- scrollUntilVisible:
+    element: "Tomorrow.*"
+    direction: DOWN
+- tapOn: "Tomorrow.*"
+- scrollUntilVisible:
+    element: "10:00 AM"
+    direction: DOWN
+- tapOn: "10:00 AM"
+- scrollUntilVisible:
+    element: "Express.*"
+    direction: DOWN
+- tapOn: "Express.*"
+- takeScreenshot: customer-03-booking
+- scrollUntilVisible:
+    element: "Book pickup"
+    direction: DOWN
+- tapOn: "Book pickup"
+- extendedWaitUntil:
+    visible: "YB-.*"
+    timeout: 30000
+- takeScreenshot: customer-04-order
+- back
+- tapOn: "Home"
+- assertVisible: "On the move"
+- takeScreenshot: customer-05-home-with-order

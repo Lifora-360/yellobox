@@ -1,0 +1,76 @@
+# Station: sign in as the test manager, give the new pickup to the test partner,
+# then run a walk-in from check-in to hand back with a typed seal number.
+appId: app.yellobox.station
+env:
+  APP_ID: app.yellobox.station
+  NAME: station
+  PHONE: "9000000003"
+---
+- launchApp:
+    clearState: true
+    permissions: { all: allow }
+- runFlow: sign-in.yaml
+- extendedWaitUntil:
+    visible: "Orders"
+    timeout: 30000
+- takeScreenshot: station-02-orders
+- tapOn: "Needs a partner"
+- extendedWaitUntil:
+    visible: "Assign a pickup partner"
+    timeout: 15000
+- tapOn: "Test Partner"
+- extendedWaitUntil:
+    visible: "Pickup partner"
+    timeout: 15000
+- takeScreenshot: station-03-partner-assigned
+- back
+- tapOn: "Walk-in"
+- extendedWaitUntil:
+    visible: "Walk-in counter"
+    timeout: 15000
+- tapOn: "Type 10 digits"
+- inputText: "9000000009"
+- hideKeyboard
+- tapOn: "Heavy cookware"
+- tapOn: "More Kadai"
+- tapOn: "More Tawa"
+- takeScreenshot: station-04-walk-in-form
+- scrollUntilVisible:
+    element: "Check in"
+    direction: DOWN
+- tapOn: "Check in"
+- extendedWaitUntil:
+    visible: "Check in with the customer"
+    timeout: 30000
+- takeScreenshot: station-05-walk-in-order
+- tapOn: "Start washing"
+- extendedWaitUntil:
+    visible: "Mark as clean"
+    timeout: 15000
+- tapOn: "Mark as clean"
+- extendedWaitUntil:
+    visible: "Seal and hand back"
+    timeout: 15000
+- tapOn: "Seal and hand back"
+- extendedWaitUntil:
+    visible: "Or type the seal number"
+    timeout: 15000
+- tapOn: "TEST-001"
+- inputRandomNumber:
+    length: 8
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Use this number"
+    direction: DOWN
+- tapOn: "Use this number"
+- extendedWaitUntil:
+    visible: ".*handed back.*"
+    timeout: 30000
+- takeScreenshot: station-06-handed-back
+- back
+- tapOn: "More"
+- tapOn: "Team"
+- extendedWaitUntil:
+    visible: "Gmail address"
+    timeout: 15000
+- takeScreenshot: station-07-team
