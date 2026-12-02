@@ -1,19 +1,16 @@
 # Runs the three apps on an Android emulator and walks through the main flows with Maestro
 # (customer books, station assigns a partner and runs a walk-in, partner sees the job).
 # Uses the test logins on the live database, so it creates real test orders.
-# Runs after each Android test build on main, or from the Actions tab ("Run workflow").
+# Builds the APKs from the same commit first. Runs on pushes to main that touch the apps, on pull requests, or from the Actions tab.
 name: Android emulator tests
 
 on:
   workflow_dispatch:
   push:
-    branches: [android-emulator-tests]
+    branches: [main, android-emulator-tests]
+    paths: ['apps/**', 'packages/**', 'package-lock.json', 'e2e/**', '.github/workflows/android-*.yml']
   pull_request:
     paths: ['e2e/**', '.github/workflows/android-emulator-tests.yml']
-  workflow_run:
-    workflows: ['Android test builds']
-    types: [completed]
-    branches: [main]
 
 permissions:
   contents: write
@@ -23,8 +20,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  build:
+    uses: ./.github/workflows/android-test-builds.yml
+
   e2e:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -38,10 +38,16 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Download the latest test APKs
+      - name: Download the APKs built from this commit
+        uses: actions/download-artifact@v4
+        with:
+          pattern: yellobox-*-android
+          path: built
+
+      - name: Name the APKs
         run: |
           mkdir -p apks
-          gh release download test-builds --repo "$GITHUB_REPOSITORY" --pattern 'yellobox-*.apk' --dir apks
+          for app in customer partner station; do cp built/yellobox-$app-android/app-release.apk apks/yellobox-$app.apk; done
           ls -la apks
 
       - name: Install Maestro

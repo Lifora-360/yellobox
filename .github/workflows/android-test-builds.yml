@@ -1,16 +1,19 @@
 # Builds installable Android test apps (APK) for all three apps.
 # Run it from the Actions tab ("Run workflow"), or it runs on every push to main that touches the apps.
 # The APKs are signed with a test key: fine for trying out, not for the Play Store.
+# They hold phone (arm64) and emulator/Chromebook (x86_64) code, so the emulator tests can run them.
 name: Android test builds
 
 on:
   workflow_dispatch:
+  # The emulator tests build their own copy from the same commit.
+  workflow_call:
   push:
     branches: [main]
     paths: ['apps/**', 'packages/**', 'package-lock.json', '.github/workflows/android-test-builds.yml']
 
 concurrency:
-  group: android-test-builds-${{ github.ref }}
+  group: android-test-builds-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -40,7 +43,7 @@ jobs:
         run: npx expo prebuild --platform android --no-install
       - name: Build the APK
         working-directory: apps/${{ matrix.app }}/android
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,x86_64
       - uses: actions/upload-artifact@v4
         with:
           name: yellobox-${{ matrix.app }}-android
@@ -49,7 +52,7 @@ jobs:
       # Also put the plain APK on the "test-builds" release, so a phone can download and install it
       # directly, without unzipping: .../releases/download/test-builds/yellobox-<app>.apk
       - name: Publish to the test-builds release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && github.workflow == 'Android test builds'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
