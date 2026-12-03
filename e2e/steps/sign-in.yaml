@@ -1,0 +1,22 @@
+# Sign in with a test mobile number (Supabase test numbers, code 123456). Needs PHONE and NAME.
+appId: app.yellobox.customer
+---
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "Continue with Google"
+    timeout: 90000
+- takeScreenshot: ${NAME}-sign-in
+- tapOn: "Use a mobile number instead"
+- tapOn: "10-digit mobile"
+- inputText: ${PHONE}
+- hideKeyboard
+- tapOn: "Send code"
+- extendedWaitUntil:
+    visible: "Enter the code"
+    timeout: 30000
+- tapOn: "6-digit code"
+- inputText: "123456"
+- hideKeyboard
+- tapOn: "Verify and continue"

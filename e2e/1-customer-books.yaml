@@ -1,0 +1,44 @@
+# Customer: sign in, look round every tab, book an Express pickup for tomorrow at 10 AM.
+appId: app.yellobox.customer
+---
+- launchApp:
+    appId: app.yellobox.customer
+    clearState: true
+    permissions: { all: allow }
+- runFlow:
+    file: steps/sign-in.yaml
+    env: { PHONE: "9000000001", NAME: customer }
+- extendedWaitUntil:
+    visible: "What needs cleaning\\?"
+    timeout: 30000
+- takeScreenshot: customer-home
+- tapOn: "Plan"
+- extendedWaitUntil: { visible: "Plans", timeout: 15000 }
+- takeScreenshot: customer-plans
+- tapOn: "Track"
+- extendedWaitUntil: { visible: "Your orders", timeout: 15000 }
+- takeScreenshot: customer-track
+- tapOn: "Me"
+- extendedWaitUntil: { visible: "Mobile number", timeout: 15000 }
+- scrollUntilVisible: { element: "Save", direction: DOWN }
+- tapOn: "Save"
+- extendedWaitUntil: { visible: "Saved", timeout: 15000 }
+- takeScreenshot: customer-me
+- tapOn: "Book"
+- extendedWaitUntil: { visible: "Book a pickup", timeout: 15000 }
+- tapOn: "More Thattu \\(plate\\)"
+- tapOn: "More Thattu \\(plate\\)"
+- tapOn: "More Tumbler"
+- scrollUntilVisible: { element: "Tomorrow.*", direction: DOWN }
+- tapOn: "Tomorrow.*"
+- scrollUntilVisible: { element: "10:00 AM", direction: DOWN }
+- tapOn: "10:00 AM"
+- scrollUntilVisible: { element: "Express.*", direction: DOWN }
+- tapOn: "Express.*"
+- takeScreenshot: customer-booking
+- scrollUntilVisible: { element: "Book pickup", direction: DOWN }
+- tapOn: "Book pickup"
+- extendedWaitUntil: { visible: "YB-.* · .*", timeout: 30000 }
+- copyTextFrom: "YB-.* · .*"
+- evalScript: ${output.code = maestro.copiedText.split(' ')[0]}
+- takeScreenshot: customer-order-booked

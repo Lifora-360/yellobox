@@ -1,0 +1,31 @@
+# Partner: open the new pickup, photograph, weigh, seal.
+appId: app.yellobox.partner
+---
+- launchApp:
+    appId: app.yellobox.partner
+    clearState: true
+    permissions: { all: allow }
+- runFlow:
+    file: steps/sign-in.yaml
+    env: { PHONE: "9000000002", NAME: partner }
+- extendedWaitUntil: { visible: "Pickups to do", timeout: 30000 }
+- takeScreenshot: partner-jobs
+- scrollUntilVisible: { element: "${output.code} · .*", direction: DOWN, timeout: 30000 }
+- tapOn: "${output.code} · .*"
+- extendedWaitUntil: { visible: "1. Count the items", timeout: 15000 }
+- takeScreenshot: partner-pickup
+- scrollUntilVisible: { element: "Take photo", direction: DOWN }
+- tapOn: "Take photo"
+- runFlow: steps/photo.yaml
+- extendedWaitUntil: { visible: "1 photo taken", timeout: 60000 }
+- scrollUntilVisible: { element: "0.0|About.*", direction: DOWN }
+- tapOn: "0.0|About.*"
+- inputText: "1.4"
+- hideKeyboard
+- scrollUntilVisible: { element: "Scan seal and finish pickup", direction: DOWN }
+- tapOn: "Scan seal and finish pickup"
+- runFlow:
+    file: steps/seal.yaml
+    env: { SEAL: "${SEAL_P}" }
+- extendedWaitUntil: { visible: "Take the crate to the station", timeout: 30000 }
+- takeScreenshot: partner-collected

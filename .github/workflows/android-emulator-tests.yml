@@ -1,0 +1,98 @@
+# Runs the three apps on an Android emulator and walks through the main flows with Maestro
+# (customer books, station assigns a partner and runs a walk-in, partner sees the job).
+# Uses the test logins on the live database, so it creates real test orders.
+# Builds the APKs from the same commit first. Runs on pushes to main that touch the apps, on pull requests, or from the Actions tab.
+name: Android emulator tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, android-emulator-tests]
+    paths: ['apps/**', 'packages/**', 'package-lock.json', 'e2e/**', '.github/workflows/android-*.yml']
+  pull_request:
+    paths: ['e2e/**', '.github/workflows/android-emulator-tests.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-emulator-tests
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: ./.github/workflows/android-test-builds.yml
+
+  e2e:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Allow the emulator to use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Download the APKs built from this commit
+        uses: actions/download-artifact@v4
+        with:
+          pattern: yellobox-*-android
+          path: built
+
+      - name: Name the APKs
+        run: |
+          mkdir -p apks
+          for app in customer partner station; do cp built/yellobox-$app-android/app-release.apk apks/yellobox-$app.apk; done
+          ls -la apks
+
+      - name: Install Maestro
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run the flows on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          script: |
+            adb root || true
+            sleep 3
+            adb wait-for-device
+            adb shell setprop persist.sys.timezone Asia/Kolkata || adb shell service call alarm 3 s16 Asia/Kolkata || true
+            adb shell date
+            sleep 30
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
+            adb logcat -c || true
+            adb install -r apks/yellobox-customer.apk
+            adb install -r apks/yellobox-station.apk
+            adb install -r apks/yellobox-partner.apk
+            mkdir -p e2e-results
+            maestro test e2e/full-day.yaml -e SEAL_P=P${{ github.run_id }}${{ github.run_attempt }} -e SEAL_D=D${{ github.run_id }}${{ github.run_attempt }} -e SEAL_W=W${{ github.run_id }}${{ github.run_attempt }} --format junit --output e2e-results/report.xml --test-output-dir e2e-results || echo "FAILED" > e2e-results/FAILED
+            adb logcat -d -v time AndroidRuntime:E ReactNativeJS:V ReactNative:V '*:S' > e2e-results/app-log.txt || true
+
+      - name: Publish screenshots and report
+        if: always()
+        run: |
+          cd e2e-results 2>/dev/null || exit 0
+          find . -name '*.png' -exec cp {} . \; 2>/dev/null || true
+          zip -qr ../e2e-results.zip .
+          cd ..
+          gh release view e2e-results --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create e2e-results --repo "$GITHUB_REPOSITORY" --prerelease --title "Emulator test results" --notes "Latest Android emulator test run: screenshots and report."
+          gh release upload e2e-results e2e-results.zip e2e-results/*.png e2e-results/report.xml e2e-results/app-log.txt --repo "$GITHUB_REPOSITORY" --clobber || true
+
+      - name: Fail if a flow failed
+        if: always()
+        run: test ! -f e2e-results/FAILED

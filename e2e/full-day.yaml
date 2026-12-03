@@ -1,0 +1,10 @@
+# One order through all three apps, start to finish, plus a walk-in and a look at every main screen.
+# Seal numbers come from the workflow (SEAL_P, SEAL_D, SEAL_W) so each run uses new ones.
+appId: app.yellobox.customer
+---
+- runFlow: 1-customer-books.yaml
+- runFlow: 2-station-assigns.yaml
+- runFlow: 3-partner-picks-up.yaml
+- runFlow: 4-station-washes.yaml
+- runFlow: 5-partner-delivers.yaml
+- runFlow: 6-customer-sees-delivered.yaml

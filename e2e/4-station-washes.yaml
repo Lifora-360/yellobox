@@ -1,0 +1,65 @@
+# Station: receive the crate by its seal, photo on opening, wash, assign delivery, seal and send out.
+# Then a walk-in from check-in to hand back.
+appId: app.yellobox.station
+---
+- launchApp:
+    appId: app.yellobox.station
+    permissions: { all: allow }
+- tapOn: "Orders"
+- scrollUntilVisible: { element: "${output.code} · .*", direction: DOWN, timeout: 30000 }
+- tapOn: "${output.code} · .*"
+- extendedWaitUntil: { visible: "Receive the crate", timeout: 15000 }
+- tapOn: "Scan seal to receive"
+- runFlow:
+    file: steps/seal.yaml
+    env: { SEAL: "${SEAL_P}" }
+- extendedWaitUntil: { visible: "Opened and checked", timeout: 30000 }
+- takeScreenshot: station-received
+- tapOn: "Photo on opening"
+- runFlow: steps/photo.yaml
+- extendedWaitUntil: { visible: "Photo saved.", timeout: 60000 }
+- tapOn: "Start washing"
+- extendedWaitUntil: { visible: "Mark as clean", timeout: 15000 }
+- tapOn: "Mark as clean"
+- extendedWaitUntil: { visible: "Photo of clean items", timeout: 15000 }
+- scrollUntilVisible: { element: "Test Partner", direction: DOWN }
+- tapOn: "Test Partner"
+- extendedWaitUntil: { visible: ".*partner.*", timeout: 15000 }
+- scrollUntilVisible: { element: "Photo of clean items", direction: DOWN }
+- tapOn: "Photo of clean items"
+- runFlow: steps/photo.yaml
+- extendedWaitUntil: { visible: "Photo saved.", timeout: 60000 }
+- scrollUntilVisible: { element: "Pack, seal and send out", direction: DOWN }
+- tapOn: "Pack, seal and send out"
+- runFlow:
+    file: steps/seal.yaml
+    env: { SEAL: "${SEAL_D}" }
+- extendedWaitUntil: { visible: "Out for delivery", timeout: 30000 }
+- takeScreenshot: station-sent-out
+- back
+- tapOn: "Walk-in"
+- extendedWaitUntil: { visible: "Walk-in counter", timeout: 15000 }
+- tapOn: "Type 10 digits"
+- inputText: "9000000009"
+- hideKeyboard
+- tapOn: "Heavy cookware"
+- tapOn: "More Kadai"
+- tapOn: "More Pressure cooker"
+- takeScreenshot: station-walk-in-form
+- scrollUntilVisible: { element: "Check in", direction: DOWN }
+- tapOn: "Check in"
+- extendedWaitUntil: { visible: "Check in with the customer", timeout: 30000 }
+- tapOn: "Photo of the items"
+- runFlow: steps/photo.yaml
+- extendedWaitUntil: { visible: "Photo saved.", timeout: 60000 }
+- tapOn: "Start washing"
+- extendedWaitUntil: { visible: "Mark as clean", timeout: 15000 }
+- tapOn: "Mark as clean"
+- extendedWaitUntil: { visible: "Seal and hand back", timeout: 15000 }
+- tapOn: "Seal and hand back"
+- runFlow:
+    file: steps/seal.yaml
+    env: { SEAL: "${SEAL_W}" }
+- extendedWaitUntil: { visible: ".*handed back.*", timeout: 30000 }
+- takeScreenshot: station-walk-in-done
+- back
