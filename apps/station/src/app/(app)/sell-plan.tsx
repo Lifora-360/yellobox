@@ -1,6 +1,5 @@
-import { fetchPlans, inr, staffSellPlan, toE164, useQuery } from '@yellobox/core';
+import { fetchPlans, inr, staffSellPlan, toE164, useQuery, goBack } from '@yellobox/core';
 import { Button, Card, Chips, Field, Notice, Screen, Text } from '@yellobox/ui';
-import { router } from 'expo-router';
 import { useState } from 'react';
 
 type Method = 'cash' | 'upi' | 'card';
@@ -31,7 +30,7 @@ export default function SellPlan() {
 
   return (
     <Screen>
-      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => router.back()} />
+      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
       <Text variant="title">Sell a plan</Text>
       <Text muted>Take the payment first, then start the plan here. The customer sees it in their app straight away.</Text>
       {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}

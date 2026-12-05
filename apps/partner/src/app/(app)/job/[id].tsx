@@ -18,10 +18,11 @@ import {
   useAuth,
   useOrdersLive,
   useQuery,
+  goBack,
 } from '@yellobox/core';
 import { EvidenceCamera, SealScanner } from '@yellobox/core/src/camera';
 import { Button, Card, Field, Notice, Pill, Screen, Text, space } from '@yellobox/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
@@ -52,7 +53,7 @@ export default function Job() {
   if (!o) {
     return (
       <Screen>
-        <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => router.back()} />
+        <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
         <Text muted>{order.loading ? 'Loading…' : 'This job isn’t assigned to you any more.'}</Text>
       </Screen>
     );
@@ -145,7 +146,7 @@ export default function Job() {
   // ---- job overview
   return (
     <Screen>
-      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => router.back()} />
+      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
       <View style={{ gap: space.xs }}>
         <Text variant="title">{isDelivery ? 'Delivery' : 'Pickup'}</Text>
         <Text muted>{`${o.code} · ${SERVICES[o.service].name} · ${pickupWhen(o)}${o.speed === 'express' ? ' · Express' : ''}`}</Text>

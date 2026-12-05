@@ -1,6 +1,5 @@
-import { SERVICES, fetchServices, fetchSettings, inr, supabase, useAuth, useQuery, type Plan, type Settings } from '@yellobox/core';
+import { SERVICES, fetchServices, fetchSettings, inr, supabase, useAuth, useQuery, type Plan, type Settings, goBack } from '@yellobox/core';
 import { Button, Card, Chips, Field, Notice, Screen, Text, space } from '@yellobox/ui';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -71,7 +70,7 @@ export default function Prices() {
 
   return (
     <Screen>
-      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => router.back()} />
+      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
       <Text variant="title">Prices, plans and GST</Text>
       {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}
 
