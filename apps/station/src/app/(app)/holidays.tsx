@@ -1,6 +1,5 @@
-import { bookableDays, dayLabel, fetchClosures, supabase, useAuth, useQuery } from '@yellobox/core';
+import { bookableDays, dayLabel, fetchClosures, supabase, useAuth, useQuery, goBack } from '@yellobox/core';
 import { Button, Card, Chips, Field, Notice, Screen, Text, space } from '@yellobox/ui';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -35,7 +34,7 @@ export default function Holidays() {
 
   return (
     <Screen>
-      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => router.back()} />
+      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
       <Text variant="title">Holidays</Text>
       {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}
       <Card>

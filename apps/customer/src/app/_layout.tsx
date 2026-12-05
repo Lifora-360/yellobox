@@ -1,4 +1,4 @@
-import { AuthProvider, useAuth } from '@yellobox/core';
+import { AuthProvider, CrashScreen, StartingScreen, useAuth } from '@yellobox/core';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -6,12 +6,15 @@ import { useEffect } from 'react';
 
 SplashScreen.preventAutoHideAsync();
 
+// A page that crashes shows a message and a Try again button instead of a blank screen.
+export const ErrorBoundary = CrashScreen;
+
 function Navigator() {
   const { profile, loading } = useAuth();
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
   }, [loading]);
-  if (loading) return null;
+  if (loading) return <StartingScreen />;
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!!profile}>

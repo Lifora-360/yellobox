@@ -26,10 +26,11 @@ import {
   useQuery,
   type FlowResult,
   type PhotoKind,
+  goBack,
 } from '@yellobox/core';
 import { EvidenceCamera, SealScanner } from '@yellobox/core/src/camera';
 import { Button, Card, Chips, Field, Notice, Pill, Screen, Text, space } from '@yellobox/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
@@ -63,7 +64,7 @@ export default function StationOrder() {
   if (!o) {
     return (
       <Screen>
-        <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => router.back()} />
+        <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
         <Text muted>{order.loading ? 'Loading…' : 'Order not found.'}</Text>
       </Screen>
     );
@@ -159,7 +160,7 @@ export default function StationOrder() {
 
   return (
     <Screen>
-      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => router.back()} />
+      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
       <View style={{ gap: space.xs }}>
         <Text variant="title">{o.code}</Text>
         <Text muted>{`${SERVICES[o.service].name} · ${o.walk_in ? 'Walk-in' : pickupWhen(o)}${o.speed === 'express' ? ' · Express' : ''}`}</Text>

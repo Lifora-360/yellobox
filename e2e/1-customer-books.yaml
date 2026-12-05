@@ -42,3 +42,8 @@ appId: app.yellobox.customer
 - copyTextFrom: "YB-.* · .*"
 - evalScript: ${output.code = maestro.copiedText.split(' ')[0]}
 - takeScreenshot: customer-order-booked
+# Back from the new order goes to Home (it used to do nothing).
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "What needs cleaning\\?"
+    timeout: 15000

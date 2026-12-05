@@ -1,5 +1,6 @@
 # Runs the three apps on an Android emulator and walks through the main flows with Maestro
 # (customer books, station assigns a partner and runs a walk-in, partner sees the job).
+# First it fresh-installs each app in dark mode and checks it opens (scripts/startup-check.sh).
 # Uses the test logins on the live database, so it creates real test orders.
 # Builds the APKs from the same commit first. Runs on pushes to main that touch the apps, on pull requests, or from the Actions tab.
 name: Android emulator tests
@@ -8,9 +9,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main, android-emulator-tests]
-    paths: ['apps/**', 'packages/**', 'package-lock.json', 'e2e/**', '.github/workflows/android-*.yml']
+    paths: ['apps/**', 'packages/**', 'package-lock.json', 'e2e/**', 'scripts/startup-check.sh', '.github/workflows/android-*.yml']
   pull_request:
-    paths: ['e2e/**', '.github/workflows/android-emulator-tests.yml']
+    paths: ['e2e/**', 'scripts/startup-check.sh', '.github/workflows/android-emulator-tests.yml']
 
 permissions:
   contents: write
@@ -74,6 +75,9 @@ jobs:
             adb shell date
             sleep 30
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
+            mkdir -p e2e-results
+            bash scripts/startup-check.sh || echo "FAILED" > e2e-results/FAILED
+            cp -r startup-results e2e-results/ || true
             adb logcat -c || true
             adb install -r apks/yellobox-customer.apk
             adb install -r apks/yellobox-station.apk

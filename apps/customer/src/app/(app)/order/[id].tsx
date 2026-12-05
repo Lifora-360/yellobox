@@ -20,9 +20,10 @@ import {
   useLocationsLive,
   useOrdersLive,
   useQuery,
+  goBack,
 } from '@yellobox/core';
 import { Button, Card, Notice, Pill, Screen, Text, space } from '@yellobox/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
 
@@ -49,7 +50,7 @@ export default function OrderDetail() {
 
   return (
     <Screen>
-      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => router.back()} />
+      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
       {!o ? (
         <Text muted>{order.loading ? 'Loading…' : 'We couldn’t find this order.'}</Text>
       ) : (

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Used by .github/workflows/android-startup-check.yml. Expects APKs in ./apks.
+# Fresh-installs each app in dark mode and checks it reaches its sign-in screen within a minute,
+# so a build that opens to a blank screen fails before it reaches a phone.
+# Used by .github/workflows/android-emulator-tests.yml. Expects APKs in ./apks and a running emulator.
 set -u
 out=startup-results; mkdir -p "$out"
 adb wait-for-device
-sleep 20
 adb shell cmd uimode night yes || true
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
 fail=0
@@ -29,4 +30,5 @@ for app in customer partner station; do
   [ "$found" = yes ] || fail=1
   adb shell am force-stop "$pkg"
 done
+adb shell cmd uimode night no || true
 exit $fail

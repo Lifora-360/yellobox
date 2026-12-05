@@ -1,6 +1,5 @@
-import { SERVICES, fetchReport, inr, isoDay, useQuery, type ServiceCode } from '@yellobox/core';
+import { SERVICES, fetchReport, inr, isoDay, useQuery, type ServiceCode, goBack } from '@yellobox/core';
 import { Button, Card, Chips, Screen, Text, space } from '@yellobox/ui';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -43,7 +42,7 @@ export default function Reports() {
 
   return (
     <Screen>
-      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => router.back()} />
+      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
       <Text variant="title">Reports</Text>
       <Chips options={RANGES} value={range} onChange={setRange} />
       <Text variant="small" muted>{from === to ? from : `${from} to ${to}`} · orders by pickup day, money by payment day</Text>
