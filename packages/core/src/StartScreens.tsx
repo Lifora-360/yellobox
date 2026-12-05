@@ -1,6 +1,8 @@
 import { Button, Emblem, Text, Wordmark, space, useTheme } from '@yellobox/ui';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 
+import { BUILD } from './build';
+
 /** Shown while the app checks who is signed in, so the phone never sits on a blank screen. */
 export function StartingScreen() {
   const t = useTheme();
@@ -9,6 +11,7 @@ export function StartingScreen() {
       <Emblem size={88} />
       <Wordmark />
       <ActivityIndicator color={t.primary} />
+      {BUILD ? <Text variant="small" muted>{`Build ${BUILD}`}</Text> : null}
     </View>
   );
 }
@@ -28,6 +31,7 @@ export function CrashScreen({ error, retry }: { error: Error; retry: () => Promi
       <Text variant="title">Something went wrong</Text>
       <Text muted>Please try again. If it keeps happening, send a screenshot of this page to the YelloBox team.</Text>
       <Text variant="small" muted>{String(error?.message ?? error)}</Text>
+      {BUILD ? <Text variant="small" muted>{`Build ${BUILD}`}</Text> : null}
       <Button title="Try again" onPress={() => void retry()} />
     </ScrollView>
   );
