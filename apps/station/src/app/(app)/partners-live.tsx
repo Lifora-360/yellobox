@@ -1,6 +1,5 @@
-import { ago, fetchPartnerLocations, mapsLink, supabase, useAuth, useLocationsLive, useQuery, type Profile } from '@yellobox/core';
+import { ago, fetchPartnerLocations, mapsLink, supabase, useAuth, useLocationsLive, useQuery, type Profile, goBack } from '@yellobox/core';
 import { Button, Empty, Row, Screen, Text } from '@yellobox/ui';
-import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { Linking } from 'react-native';
 
@@ -19,7 +18,7 @@ export default function PartnersLive() {
 
   return (
     <Screen>
-      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => router.back()} />
+      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
       <Text variant="title">Partners on the road</Text>
       <Text muted>Partners share their location while they have a pickup or delivery and the app is open.</Text>
       {!locs.loading && !list.length ? <Empty icon="bicycle-outline" title="Nobody on the road" body="Locations appear when a partner has an active job." /> : null}

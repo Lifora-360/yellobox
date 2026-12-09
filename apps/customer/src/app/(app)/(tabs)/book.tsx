@@ -100,7 +100,10 @@ export default function Book() {
     if (!res.ok || !res.order) return setError(res.message);
     refreshProfile();
     setItems({});
-    router.replace({ pathname: '/order/[id]', params: { id: res.order.id } });
+    // Open the new order on top of Home, so Back (and the phone's back button) lands on Home.
+    // Replacing this screen instead left nothing to go back to.
+    router.navigate('/');
+    router.push({ pathname: '/order/[id]', params: { id: res.order.id } });
   }
 
   return (

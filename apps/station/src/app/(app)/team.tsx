@@ -1,6 +1,5 @@
-import { prettyPhone, supabase, useAuth, useQuery, type Profile, type StaffLevel } from '@yellobox/core';
+import { prettyPhone, supabase, useAuth, useQuery, type Profile, type StaffLevel, goBack } from '@yellobox/core';
 import { Button, Card, Chips, Field, Notice, Pill, Screen, Text, space } from '@yellobox/ui';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -57,7 +56,7 @@ export default function Team() {
 
   return (
     <Screen>
-      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => router.back()} />
+      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
       <Text variant="title">Team</Text>
       {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}
 

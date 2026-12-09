@@ -10,7 +10,8 @@
     "ios": { "bundleIdentifier": "app.yellobox.customer", "supportsTablet": false },
     "android": {
       "package": "app.yellobox.customer",
-      "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#FDF8F3" }
+      "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#FDF8F3" },
+      "allowBackup": false
     },
     "plugins": [
       "expo-router",

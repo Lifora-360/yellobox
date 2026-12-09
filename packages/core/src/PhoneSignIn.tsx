@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useAuth } from './auth';
+import { BUILD } from './build';
 import { prettyPhone, toE164 } from './domain';
 import { isConfigured } from './supabase';
 
@@ -35,7 +36,7 @@ export function SignIn({ appName, intro, allowGuest }: { appName: string; intro:
         <Emblem size={88} onDark={app !== 'customer'} />
         <Wordmark />
         <Text variant="label" muted>
-          {appName}
+          {BUILD ? `${appName} · build ${BUILD}` : appName}
         </Text>
       </View>
       <Card>

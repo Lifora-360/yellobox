@@ -48,8 +48,18 @@ export function AuthProvider({ app, children }: { app: AppKind; children: ReactN
         setProfile(null);
         return;
       }
-      const { data, error } = await supabase.from('profiles').select('*').eq('id', s.user.id).single<Profile>();
+      let data: Profile | null = null;
+      let error: unknown = null;
+      try {
+        ({ data, error } = await withTimeout(
+          supabase.from('profiles').select('*').eq('id', s.user.id).single<Profile>(),
+          STARTUP_TIMEOUT_MS,
+        ));
+      } catch (e) {
+        error = e;
+      }
       if (error || !data) {
+        if (error) console.warn('[auth] could not load profile', error);
         setProfile(null);
         setNotice('We couldn’t load your account. Check your connection and try again.');
         return;
@@ -67,15 +77,26 @@ export function AuthProvider({ app, children }: { app: AppKind; children: ReactN
 
   useEffect(() => {
     let alive = true;
-    supabase.auth.getSession().then(async ({ data }) => {
-      if (!alive) return;
-      setSession(data.session);
-      await loadProfile(data.session);
-      setLoading(false);
-    });
+    // The app shows nothing but its start screen until this finishes, so it must always finish:
+    // a failed or slow session check (no network, an old saved session) falls through to sign-in.
+    (async () => {
+      try {
+        const { data } = await withTimeout(supabase.auth.getSession(), STARTUP_TIMEOUT_MS);
+        if (!alive) return;
+        setSession(data.session);
+        await loadProfile(data.session);
+      } catch (e) {
+        console.warn('[auth] could not restore the saved session', e);
+        if (alive) setNotice('We couldn’t reach YelloBox. Check your internet and sign in again.');
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
-      loadProfile(s);
+      // Supabase's advice: don't call Supabase from inside this callback, or the client can lock up.
+      // Run it straight after instead.
+      setTimeout(() => void loadProfile(s), 0);
     });
     return () => {
       alive = false;
@@ -146,6 +167,18 @@ export function useAuth() {
   const v = useContext(Ctx);
   if (!v) throw new Error('useAuth must be used inside <AuthProvider>');
   return v;
+}
+
+const STARTUP_TIMEOUT_MS = 12000;
+
+function withTimeout<T>(p: PromiseLike<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms);
+    Promise.resolve(p).then(
+      (v) => { clearTimeout(timer); resolve(v); },
+      (e) => { clearTimeout(timer); reject(e); },
+    );
+  });
 }
 
 function friendly(msg: string) {
