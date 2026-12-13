@@ -1,4 +1,4 @@
-import { OrderCard, SERVICES, SERVICE_ICON, fetchMyOrders, useAuth, useOrdersLive, useQuery, type ServiceCode } from '@yellobox/core';
+import { OrderCard, SERVICES, SERVICE_ICON, fetchMyOrders, useAuth, useOrdersLive, useQuery, type ServiceCode, refreshAll } from '@yellobox/core';
 import { Button, Card, Emblem, Row, Text, Screen, space, useTheme } from '@yellobox/ui';
 import { router } from 'expo-router';
 import { View } from 'react-native';
@@ -19,8 +19,8 @@ export default function Home() {
   const first = profile?.full_name?.split(' ')[0];
 
   return (
-    <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+    <Screen onRefresh={refreshAll}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingRight: 44 }}>
         <Emblem size={44} />
         <View style={{ flex: 1 }}>
           <Text variant="title">{first ? `${greeting()}, ${first}` : greeting()}</Text>

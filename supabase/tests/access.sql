@@ -240,3 +240,61 @@ select public.staff_link_customer('+919811111111', 'LAKSHMI@gmail.com')->>'messa
 reset role;
 select phone, address, (select count(*) from public.orders where customer_id = p.id) as orders from public.profiles p where id = '00000000-0000-0000-0000-0000000000f2';
 select count(*) as old_active from public.profiles where full_name = 'Lakshmi' and active;
+-- @station master: the staff member who checks a crate in becomes the customer's contact
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select public.station_walk_in('+919800000003', null, 'everyday', '[]', 1.5, 1, false, null, 'regular')->>'ok' as checked_in;
+reset role;
+select set_config('test.sm', (select id::text from public.orders where walk_in and stage = 'at_station' order by created_at desc limit 1), false) is not null as found;
+select (select full_name from public.profiles where id = o.station_master_id) as station_master from public.orders o where id = current_setting('test.sm')::uuid;
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000c',true);
+select public.order_station_contact(current_setting('test.sm')::uuid) as contact;
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000d',true);
+select public.order_station_contact(current_setting('test.sm')::uuid) is null as other_customer_sees_nothing;
+-- @station master takes over an order and adds their number
+reset role;
+insert into auth.users (id, phone) values ('00000000-0000-0000-0000-0000000000f9', '919800000009');
+update public.profiles set full_name = 'Selvi' where id = '00000000-0000-0000-0000-0000000000f9';
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000f9',true);
+select staff_level from public.profiles where id = auth.uid();
+select public.claim_station_master(current_setting('test.sm')::uuid)->>'ok' as claimed;
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000c',true);
+select public.order_station_contact(current_setting('test.sm')::uuid)->>'name' as name, public.order_station_contact(current_setting('test.sm')::uuid)->>'phone' as phone;
+-- @customer claims station master EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000c',true);
+select public.claim_station_master(current_setting('test.sm')::uuid);
+-- @customer rates a delivered order; a low rating is a complaint the owner hears about
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000c',true);
+select public.give_feedback(current_setting('test.sm')::uuid, 5)->>'ok' as not_delivered_yet;
+select public.give_feedback((select id from public.orders where stage = 'delivered' and not walk_in order by created_at limit 1), 2, null)->>'ok' as complaint_needs_words;
+select public.give_feedback((select id from public.orders where stage = 'delivered' and not walk_in order by created_at limit 1), 2, 'Two tumblers missing', false, 'delivery')->>'message' as msg;
+select rating, complaint, about from public.feedback;
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select count(*) as owner_alerts from public.notifications where body like 'Complaint on %';
+-- @customer writes feedback directly EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000c',true);
+insert into public.feedback (order_id, customer_id, station_id, rating) select id, customer_id, station_id, 5 from public.orders where customer_id = auth.uid() and stage = 'delivered' limit 1;
+-- @another customer sees no feedback
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000d',true);
+select count(*) as visible from public.feedback;
+-- @owner reads the partner-wise and customer-wise reports
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select p->>'name' as partner, p->>'pickups' as pickups, p->>'deliveries' as deliveries, p->>'complaints' as complaints, jsonb_array_length(p->'periods') as days, p->'feedback'->0->>'comment' as comment
+  from jsonb_array_elements(public.partner_report(public.today_ist() - 30, public.today_ist())) p where p->>'name' = 'Ravi';
+select jsonb_array_length(p->'periods') as months from jsonb_array_elements(public.partner_report(public.today_ist() - 300, public.today_ist(), 'month')) p where p->>'name' = 'Ravi';
+select c->>'name' as customer, c->>'plan' as plan, c->>'status' as status, (c->>'pickups')::int >= 1 as has_pickups, c->>'renewed_until' is not null as renewed
+  from jsonb_array_elements(public.customer_plan_report()) c;
+select public.resolve_feedback((select id from public.feedback limit 1))->>'ok' as resolved;
+-- @station master reads the partner report EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000f9',true);
+select public.partner_report(public.today_ist() - 30, public.today_ist());
+-- @partner reads the customer report EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',true);
+select public.customer_plan_report();
+-- @owner saves a station master's number, a partner cannot
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select public.set_member_phone('00000000-0000-0000-0000-0000000000f9', '+919800000019')->>'ok' as saved;
+select public.set_member_phone('00000000-0000-0000-0000-0000000000f9', '+919800000002')->>'ok' as taken;
+select public.set_member_phone('00000000-0000-0000-0000-0000000000f9', '123')->>'ok' as bad;
+-- @partner sets the owner's number EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',true);
+select public.set_member_phone('00000000-0000-0000-0000-00000000000a', '+919800000029');

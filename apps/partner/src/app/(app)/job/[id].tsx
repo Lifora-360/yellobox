@@ -18,7 +18,7 @@ import {
   useAuth,
   useOrdersLive,
   useQuery,
-  goBack,
+  goBack, refreshAll
 } from '@yellobox/core';
 import { EvidenceCamera, SealScanner } from '@yellobox/core/src/camera';
 import { Button, Card, Field, Notice, Pill, Screen, Text, space } from '@yellobox/ui';
@@ -52,7 +52,7 @@ export default function Job() {
   const o = order.data;
   if (!o) {
     return (
-      <Screen>
+      <Screen onRefresh={refreshAll}>
         <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
         <Text muted>{order.loading ? 'Loading…' : 'This job isn’t assigned to you any more.'}</Text>
       </Screen>
@@ -145,7 +145,7 @@ export default function Job() {
 
   // ---- job overview
   return (
-    <Screen>
+    <Screen onRefresh={refreshAll}>
       <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
       <View style={{ gap: space.xs }}>
         <Text variant="title">{isDelivery ? 'Delivery' : 'Pickup'}</Text>

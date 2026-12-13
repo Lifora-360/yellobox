@@ -1,4 +1,4 @@
-import { OrderCard, fetchMyOrders, useOrdersLive, useQuery } from '@yellobox/core';
+import { OrderCard, fetchMyOrders, useOrdersLive, useQuery, refreshAll } from '@yellobox/core';
 import { Empty, Screen, Text, space } from '@yellobox/ui';
 import { router } from 'expo-router';
 import { View } from 'react-native';
@@ -12,7 +12,7 @@ export default function Track() {
   const open = (id: string) => router.push({ pathname: '/order/[id]', params: { id } });
 
   return (
-    <Screen>
+    <Screen onRefresh={refreshAll}>
       <Text variant="title">Your orders</Text>
       {orders.error ? <Text muted>{orders.error}</Text> : null}
       {!orders.loading && !all.length ? (

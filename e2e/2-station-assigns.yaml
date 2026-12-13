@@ -42,11 +42,26 @@ appId: app.yellobox.station
 - waitForAnimationToEnd
 - takeScreenshot: station-holidays
 - back
+- scrollUntilVisible: { element: "Reports", direction: DOWN, timeout: 15000 }
 - tapOn: "Reports"
 - waitForAnimationToEnd
 - takeScreenshot: station-reports
+- tapOn: "Partners"
+- waitForAnimationToEnd
+- takeScreenshot: station-reports-partners
 - back
+- scrollUntilVisible: { element: "Partners", direction: UP, timeout: 15000 }
 - tapOn: "Partners"
 - extendedWaitUntil: { visible: "Gmail address", timeout: 15000 }
 - takeScreenshot: station-team
+- back
+- scrollUntilVisible: { element: "Station masters", direction: DOWN, timeout: 15000 }
+- tapOn: "Station masters"
+- extendedWaitUntil: { visible: "Gmail address", timeout: 15000 }
+- takeScreenshot: station-station-masters
+- back
+- scrollUntilVisible: { element: "Owners and admins", direction: DOWN, timeout: 15000 }
+- tapOn: "Owners and admins"
+- extendedWaitUntil: { visible: "Only an owner can add.*", timeout: 15000 }
+- takeScreenshot: station-owners-admins
 - back
