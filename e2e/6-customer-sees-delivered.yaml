@@ -9,3 +9,5 @@ appId: app.yellobox.customer
 - tapOn: "${output.code} · .*"
 - extendedWaitUntil: { visible: ".*[Dd]elivered.*", timeout: 30000 }
 - takeScreenshot: customer-delivered
+- scrollUntilVisible: { element: "How was this order?", direction: DOWN, timeout: 15000 }
+- takeScreenshot: customer-feedback

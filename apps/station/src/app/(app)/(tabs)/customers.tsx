@@ -1,4 +1,4 @@
-import { prettyPhone, staffAddCustomer, staffLinkCustomer, supabase, toE164, useQuery, type Profile } from '@yellobox/core';
+import { prettyPhone, staffAddCustomer, staffLinkCustomer, supabase, toE164, useQuery, type Profile, refreshAll } from '@yellobox/core';
 import { Button, Card, Empty, Field, Notice, Pill, Row, Screen, Text } from '@yellobox/ui';
 import { useState } from 'react';
 
@@ -57,7 +57,7 @@ export default function Customers() {
   );
 
   return (
-    <Screen>
+    <Screen onRefresh={refreshAll}>
       <Text variant="title">Customers</Text>
       {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}
       {adding ? (

@@ -1,4 +1,4 @@
-import { ago, fetchPartnerLocations, mapsLink, supabase, useAuth, useLocationsLive, useQuery, type Profile, goBack } from '@yellobox/core';
+import { ago, fetchPartnerLocations, mapsLink, supabase, useAuth, useLocationsLive, useQuery, type Profile, goBack, refreshAll } from '@yellobox/core';
 import { Button, Empty, Row, Screen, Text } from '@yellobox/ui';
 import { useCallback } from 'react';
 import { Linking } from 'react-native';
@@ -17,7 +17,7 @@ export default function PartnersLive() {
   const list = locs.data ?? [];
 
   return (
-    <Screen>
+    <Screen onRefresh={refreshAll}>
       <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
       <Text variant="title">Partners on the road</Text>
       <Text muted>Partners share their location while they have a pickup or delivery and the app is open.</Text>

@@ -1,4 +1,4 @@
-import { OrderCard, fetchPartnerJobs, useAuth, useOrdersLive, useQuery, type Order } from '@yellobox/core';
+import { OrderCard, fetchPartnerJobs, useAuth, useOrdersLive, useQuery, type Order, refreshAll } from '@yellobox/core';
 import { Card, Empty, Screen, Text, space } from '@yellobox/ui';
 import { router } from 'expo-router';
 import { View } from 'react-native';
@@ -22,7 +22,7 @@ export default function Jobs() {
     ) : null;
 
   return (
-    <Screen>
+    <Screen onRefresh={refreshAll}>
       <Text variant="title">{`Hi ${profile?.full_name?.split(' ')[0] ?? 'there'}`}</Text>
       <View style={{ flexDirection: 'row', gap: space.md }}>
         <Card style={{ flex: 1 }}>

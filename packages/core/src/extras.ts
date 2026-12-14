@@ -87,3 +87,120 @@ export async function fetchReport(from: string, to: string) {
   const { data, error } = await supabase.rpc('station_report', { p_from: from, p_to: to });
   return { data: (data as Report) ?? null, error };
 }
+
+// ---------------------------------------------------------------- station master
+// (supabase/migrations/20261213000000_client_feedback.sql)
+
+export type StationContact = { name: string; phone: string | null; station: string; personal: boolean };
+
+/** The customer's contact for an order at the station: its station master, or the station's number. */
+export async function fetchStationContact(orderId: string) {
+  const { data, error } = await supabase.rpc('order_station_contact', { p_order: orderId });
+  return { data: (data as StationContact | null) ?? null, error };
+}
+
+/** A staff member takes over an order as its station master. */
+export async function claimStationMaster(orderId: string): Promise<Result> {
+  const { data, error } = await supabase.rpc('claim_station_master', { p_order: orderId });
+  return error ? { ok: false, message: error.message } : data;
+}
+
+/** Digits only, for tel: and WhatsApp links. */
+export const dialable = (e164: string) => e164.replace(/[^\d+]/g, '');
+export const whatsappLink = (e164: string, text: string) =>
+  `https://wa.me/${e164.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+
+// ---------------------------------------------------------------- feedback
+
+export type FeedbackAbout = 'overall' | 'pickup' | 'delivery' | 'station';
+export type Feedback = {
+  id: string;
+  order_id: string;
+  rating: number;
+  about: FeedbackAbout;
+  complaint: boolean;
+  comment: string | null;
+  resolved_at: string | null;
+  created_at: string;
+};
+
+export const fetchOrderFeedback = (orderId: string) =>
+  supabase.from('feedback').select('*').eq('order_id', orderId).maybeSingle<Feedback>();
+
+export async function giveFeedback(a: { orderId: string; rating: number; comment?: string; complaint?: boolean; about?: FeedbackAbout }): Promise<Result> {
+  const { data, error } = await supabase.rpc('give_feedback', {
+    p_order: a.orderId,
+    p_rating: a.rating,
+    p_comment: a.comment ?? null,
+    p_complaint: a.complaint ?? false,
+    p_about: a.about ?? 'overall',
+  });
+  return error ? { ok: false, message: error.message } : data;
+}
+
+export async function resolveFeedback(id: string): Promise<Result> {
+  const { data, error } = await supabase.rpc('resolve_feedback', { p_feedback: id });
+  return error ? { ok: false, message: error.message } : data;
+}
+
+// ---------------------------------------------------------------- customer-wise and partner-wise reports
+
+export type CustomerPlanRow = {
+  customer_id: string;
+  name: string | null;
+  phone: string | null;
+  email: string | null;
+  plan: string;
+  kg_per_day: number;
+  first_subscribed: string;
+  starts_on: string;
+  ends_on: string;
+  renew_on: string;
+  renewed_until: string | null;
+  days_left: number;
+  days_total: number;
+  pickups: number;
+  kg_used: number;
+  kg_allowed: number;
+  kg_left: number;
+  status: 'active' | 'ending' | 'ended' | 'renewed';
+};
+
+export async function fetchCustomerPlanReport() {
+  const { data, error } = await supabase.rpc('customer_plan_report');
+  return { data: (data as CustomerPlanRow[]) ?? null, error };
+}
+
+export type PartnerFeedback = {
+  id: string;
+  code: string;
+  customer: string | null;
+  rating: number;
+  about: FeedbackAbout;
+  complaint: boolean;
+  comment: string | null;
+  at: string;
+  resolved: boolean;
+  leg: 'pickup' | 'delivery' | 'both';
+};
+export type PartnerRow = {
+  partner_id: string;
+  name: string | null;
+  phone: string | null;
+  active: boolean;
+  pending_pickups: number;
+  to_station: number;
+  pending_deliveries: number;
+  pickups: number;
+  deliveries: number;
+  periods: { period: string; pickups: number; deliveries: number }[];
+  rating: number | null;
+  ratings: number;
+  complaints: number;
+  feedback: PartnerFeedback[];
+};
+
+export async function fetchPartnerReport(from: string, to: string, group: 'day' | 'month') {
+  const { data, error } = await supabase.rpc('partner_report', { p_from: from, p_to: to, p_group: group });
+  return { data: (data as PartnerRow[]) ?? null, error };
+}

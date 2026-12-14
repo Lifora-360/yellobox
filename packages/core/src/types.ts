@@ -59,6 +59,7 @@ export type Order = {
   pickup_time: string | null;
   speed: Speed;
   express_fee: number;
+  station_master_id: string | null;
   created_at: string;
 };
 

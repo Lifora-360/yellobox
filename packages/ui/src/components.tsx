@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import type { ComponentProps, ReactNode } from 'react';
+import { useCallback, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text as RNText,
@@ -55,22 +56,60 @@ export function Screen({
   children,
   scroll = true,
   style,
+  onRefresh,
 }: {
   children: ReactNode;
   scroll?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** Adds pull-to-refresh and a refresh button in the top right corner. */
+  onRefresh?: () => unknown;
 }) {
   const t = useTheme();
+  const [refreshing, setRefreshing] = useState(false);
   const inner = [{ padding: space.lg, gap: space.lg }, style];
+  const refresh = useCallback(async () => {
+    if (!onRefresh) return;
+    setRefreshing(true);
+    try {
+      await onRefresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [onRefresh]);
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.bg }}>
       {scroll ? (
-        <ScrollView contentContainerStyle={inner} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={inner}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[t.primary]} tintColor={t.primary} /> : undefined}>
           {children}
         </ScrollView>
       ) : (
         <View style={[{ flex: 1 }, inner]}>{children}</View>
       )}
+      {onRefresh ? <RefreshButton refreshing={refreshing} onPress={refresh} /> : null}
+    </SafeAreaView>
+  );
+}
+
+/** Round refresh button, top right. Shows a spinner while refreshing. */
+export function RefreshButton({ refreshing, onPress }: { refreshing: boolean; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <SafeAreaView edges={['top']} pointerEvents="box-none" style={{ position: 'absolute', top: 0, right: 0 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Refresh"
+        disabled={refreshing}
+        onPress={onPress}
+        hitSlop={8}
+        style={({ pressed }) => [
+          styles.refresh,
+          { backgroundColor: t.surface, borderColor: t.line, opacity: pressed ? 0.7 : 1 },
+        ]}>
+        {refreshing ? <ActivityIndicator size="small" color={t.primary} /> : <Ionicons name="refresh" size={20} color={t.primary} />}
+      </Pressable>
     </SafeAreaView>
   );
 }
@@ -283,6 +322,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space.sm,
   },
+  refresh: { margin: space.md, width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   buttonSmall: { minHeight: 40, borderRadius: radius.sm, paddingHorizontal: space.md, alignSelf: 'flex-start' },
   input: { borderWidth: 1.5, borderRadius: radius.sm + 4, paddingHorizontal: 14, paddingVertical: 13, fontSize: 16 },
   pill: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start' },

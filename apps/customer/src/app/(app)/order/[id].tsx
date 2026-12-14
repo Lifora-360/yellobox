@@ -10,6 +10,13 @@ import {
   customerLabel,
   dayLabel,
   fetchDamage,
+  fetchOrderFeedback,
+  fetchStationContact,
+  dialable,
+  giveFeedback,
+  prettyPhone,
+  whatsappLink,
+  type FeedbackAbout,
   fetchOrder,
   fetchOrderItems,
   fetchOrderPartnerLocation,
@@ -20,12 +27,12 @@ import {
   useLocationsLive,
   useOrdersLive,
   useQuery,
-  goBack,
+  goBack, refreshAll
 } from '@yellobox/core';
-import { Button, Card, Notice, Pill, Screen, Text, space } from '@yellobox/ui';
+import { Button, Card, Chips, Field, Notice, Pill, Screen, Text, space, useTheme } from '@yellobox/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { Alert, Linking, Pressable, View } from 'react-native';
 
 export default function OrderDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -34,6 +41,9 @@ export default function OrderDetail() {
   const photos = useQuery(() => fetchPhotos(id), [id]);
   const damage = useQuery(() => fetchDamage(id), [id]);
   const where = useQuery(() => fetchOrderPartnerLocation(id), [id]);
+  const stage = order.data?.stage;
+  const contact = useQuery(() => fetchStationContact(id), [id, stage]);
+  const feedback = useQuery(() => fetchOrderFeedback(id), [id]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -49,7 +59,7 @@ export default function OrderDetail() {
   const canCancel = o && (o.stage === 'requested' || o.stage === 'pickup_assigned');
 
   return (
-    <Screen>
+    <Screen onRefresh={refreshAll}>
       <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
       {!o ? (
         <Text muted>{order.loading ? 'Loading…' : 'We couldn’t find this order.'}</Text>
@@ -72,6 +82,24 @@ export default function OrderDetail() {
               <Button title="See on map" icon="map-outline" kind="secondary" small onPress={() => Linking.openURL(mapsLink(where.data!.lat, where.data!.lng))} />
             </Card>
           ) : null}
+
+          {contact.data ? (
+            <Card>
+              <Text variant="heading">Your station master</Text>
+              <Text>{contact.data.personal ? `${contact.data.name} is looking after your utensils at the station. Call or WhatsApp with any question about this order.` : `Your utensils are at ${contact.data.station}. Call or WhatsApp the station with any question about this order.`}</Text>
+              {contact.data.phone ? (
+                <>
+                  <Line label={contact.data.personal ? contact.data.name : 'Station'} value={prettyPhone(contact.data.phone)} />
+                  <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
+                    <Button title="Call" icon="call-outline" small onPress={() => Linking.openURL(`tel:${dialable(contact.data!.phone!)}`)} />
+                    <Button title="WhatsApp" icon="logo-whatsapp" kind="secondary" small onPress={() => Linking.openURL(whatsappLink(contact.data!.phone!, `Hi, about my YelloBox order ${o.code}: `))} />
+                  </View>
+                </>
+              ) : null}
+            </Card>
+          ) : null}
+
+          {o.stage === 'delivered' ? <FeedbackCard orderId={o.id} existing={feedback.data} onSaved={feedback.refresh} /> : null}
 
           {damage.data?.length ? (
             <Card>
@@ -145,5 +173,90 @@ export default function OrderDetail() {
         </>
       )}
     </Screen>
+  );
+}
+
+const ABOUT: { key: FeedbackAbout; label: string }[] = [
+  { key: 'overall', label: 'Overall' },
+  { key: 'pickup', label: 'Pickup' },
+  { key: 'station', label: 'Washing' },
+  { key: 'delivery', label: 'Delivery' },
+];
+
+/** Stars, an optional note, and "this is a complaint". Low ratings count as complaints. */
+function FeedbackCard({ orderId, existing, onSaved }: { orderId: string; existing: { rating: number; comment: string | null; complaint: boolean; about: FeedbackAbout } | null; onSaved: () => void }) {
+  const t = useTheme();
+  const [editing, setEditing] = useState(false);
+  const [rating, setRating] = useState(existing?.rating ?? 0);
+  const [about, setAbout] = useState<FeedbackAbout>(existing?.about ?? 'overall');
+  const [comment, setComment] = useState(existing?.comment ?? '');
+  const [complaint, setComplaint] = useState(existing?.complaint ?? false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  if (existing && !editing) {
+    return (
+      <Card>
+        <Text variant="heading">{existing.complaint ? 'Your complaint' : 'Your feedback'}</Text>
+        <Text variant="title" color={t.accent}>{'★'.repeat(existing.rating) + '☆'.repeat(5 - existing.rating)}</Text>
+        {existing.comment ? <Text>{existing.comment}</Text> : null}
+        {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}
+        <Button
+          title="Change"
+          kind="secondary"
+          small
+          onPress={() => {
+            setRating(existing.rating);
+            setAbout(existing.about);
+            setComment(existing.comment ?? '');
+            setComplaint(existing.complaint);
+            setEditing(true);
+          }}
+        />
+      </Card>
+    );
+  }
+
+  const low = rating > 0 && rating <= 2;
+  async function send() {
+    if (!rating) return setMsg({ ok: false, text: 'Tap the stars to rate this order.' });
+    setBusy(true);
+    const r = await giveFeedback({ orderId, rating, comment: comment.trim() || undefined, complaint, about });
+    setBusy(false);
+    setMsg({ ok: r.ok, text: r.message });
+    if (r.ok) {
+      setEditing(false);
+      onSaved();
+    }
+  }
+
+  return (
+    <Card>
+      <Text variant="heading">How was this order?</Text>
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} star${n > 1 ? 's' : ''}`} onPress={() => setRating(n)} hitSlop={6}>
+            <Text variant="title" color={n <= rating ? t.accent : t.textMuted} style={{ fontSize: 34, lineHeight: 40 }}>{n <= rating ? '★' : '☆'}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Text variant="small" muted>What is it about?</Text>
+      <Chips options={ABOUT} value={about} onChange={setAbout} />
+      <Field
+        label={complaint || low ? 'What went wrong?' : 'Anything to tell us? (optional)'}
+        value={comment}
+        onChangeText={setComment}
+        multiline
+        style={{ minHeight: 72, textAlignVertical: 'top' }}
+      />
+      <Chips
+        options={[{ key: 'no', label: 'Just feedback' }, { key: 'yes', label: 'This is a complaint' }]}
+        value={complaint || low ? 'yes' : 'no'}
+        onChange={(k) => setComplaint(k === 'yes')}
+      />
+      {low ? <Text variant="small" muted>Sorry it wasn’t good. The station owner sees this as a complaint and will call you.</Text> : null}
+      {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}
+      <Button title="Send" icon="send-outline" loading={busy} onPress={send} />
+    </Card>
   );
 }

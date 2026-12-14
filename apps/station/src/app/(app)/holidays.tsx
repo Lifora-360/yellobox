@@ -1,4 +1,4 @@
-import { bookableDays, dayLabel, fetchClosures, supabase, useAuth, useQuery, goBack } from '@yellobox/core';
+import { bookableDays, dayLabel, fetchClosures, supabase, useAuth, useQuery, goBack, refreshAll } from '@yellobox/core';
 import { Button, Card, Chips, Field, Notice, Screen, Text, space } from '@yellobox/ui';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -33,7 +33,7 @@ export default function Holidays() {
   }
 
   return (
-    <Screen>
+    <Screen onRefresh={refreshAll}>
       <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
       <Text variant="title">Holidays</Text>
       {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}

@@ -1,4 +1,4 @@
-import type { ServiceCode, Settings, Slot, Stage } from './types';
+import type { ServiceCode, Settings, Slot, Stage, StaffLevel } from './types';
 import { STAGES } from './types';
 
 export const SERVICES: Record<ServiceCode, { name: string; blurb: string; inPlan: boolean; items: [string, number][] }> = {
@@ -109,3 +109,13 @@ export function toE164(input: string): string | null {
 
 export const prettyPhone = (e164: string | null) =>
   e164 ? `+91 ${e164.slice(-10, -5)} ${e164.slice(-5)}` : '';
+
+/**
+ * What each staff level is called in the apps. The database keeps 'manager' and 'counter';
+ * the client calls them Admin and Station master.
+ */
+export const STAFF_LABEL: Record<StaffLevel, string> = {
+  owner: 'Owner',
+  manager: 'Admin',
+  counter: 'Station master',
+};

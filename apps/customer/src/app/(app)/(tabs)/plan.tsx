@@ -1,4 +1,4 @@
-import { buyPlanOnline, dayLabel, fetchMySubscriptions, fetchPlans, inr, useAuth, useQuery, type Plan } from '@yellobox/core';
+import { buyPlanOnline, dayLabel, fetchMySubscriptions, fetchPlans, inr, useAuth, useQuery, type Plan, refreshAll } from '@yellobox/core';
 import { Button, Card, Empty, Notice, Pill, Screen, Text, space } from '@yellobox/ui';
 import { useEffect, useState } from 'react';
 import { AppState, Linking, View } from 'react-native';
@@ -36,7 +36,7 @@ export default function Plans() {
   }
 
   return (
-    <Screen>
+    <Screen onRefresh={refreshAll}>
       <Text variant="title">Plans</Text>
       {msg ? <Notice tone={msg.ok ? 'info' : 'danger'} text={msg.text} /> : null}
 

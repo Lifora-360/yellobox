@@ -6,7 +6,7 @@ Three phone apps (Android and iOS) on one Supabase database.
 | --- | --- | --- |
 | YelloBox | Customers, and guests without an account | `apps/customer` |
 | YelloBox Partner | Pickup and delivery partners | `apps/partner` |
-| YelloBox Station | Station staff: owner, manager, counter | `apps/station` |
+| YelloBox Station | Station staff: owner, admin (manager), station master (counter) | `apps/station` |
 
 Shared code lives in `packages/ui` (colours, type, buttons, cards) and `packages/core`
 (sign-in, prices, order stages, data). The database is in `supabase/`.
@@ -24,8 +24,9 @@ app turns away numbers that belong to another app, so nobody holds more than one
 4. Authentication → Providers: switch on **Anonymous sign-ins** (used for guests).
 5. Add the first owner. In `supabase/seed.sql`, uncomment the last insert, put in the owner's
    mobile number, and run it. When that number signs in to the Station app it becomes the owner.
-   From then on the owner adds managers, counter staff and partners in the Station app under
-   More → Staff or More → Partners.
+   From then on the owner adds people in the Station app under More → Partners, More → Station masters
+   or More → Owners and admins. (In the database the admin level is `manager` and the station master
+   level is `counter`.)
 
 ## 2. Connect the apps
 

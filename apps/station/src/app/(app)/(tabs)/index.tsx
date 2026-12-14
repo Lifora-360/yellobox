@@ -1,5 +1,5 @@
-import { OrderCard, fetchStationOrders, useAuth, useOrdersLive, useQuery, type Stage } from '@yellobox/core';
-import { Empty, Screen, Text, space, useTheme } from '@yellobox/ui';
+import { OrderCard, STAFF_LABEL, fetchStationOrders, useAuth, useOrdersLive, useQuery, type Stage, refreshAll } from '@yellobox/core';
+import { Button, Empty, Notice, Screen, Text, space, useTheme } from '@yellobox/ui';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
@@ -25,11 +25,17 @@ export default function Orders() {
   const open = (id: string) => router.push({ pathname: '/order/[id]', params: { id } });
 
   return (
-    <Screen>
+    <Screen onRefresh={refreshAll}>
       <View>
         <Text variant="title">Orders</Text>
-        <Text variant="small" muted>{`Signed in as ${profile?.staff_level ?? 'staff'}`}</Text>
+        <Text variant="small" muted>{`Signed in as ${profile?.staff_level ? STAFF_LABEL[profile.staff_level] : 'staff'}`}</Text>
       </View>
+      {profile && !profile.phone ? (
+        <View style={{ gap: space.sm }}>
+          <Notice text="Add your mobile number so customers can call you about orders you receive." />
+          <Button title="Add my number" kind="secondary" small onPress={() => router.push('/more')} />
+        </View>
+      ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
         {FILTERS.map((x) => {
           const on = x.key === filter;

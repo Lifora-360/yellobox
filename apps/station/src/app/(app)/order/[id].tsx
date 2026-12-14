@@ -5,6 +5,11 @@ import {
   SLOTS,
   STAGE_LABEL,
   assignPartner,
+  claimStationMaster,
+  fetchOrderFeedback,
+  prettyPhone,
+  resolveFeedback,
+  supabase,
   clearFlag,
   dayLabel,
   fetchDamage,
@@ -26,7 +31,7 @@ import {
   useQuery,
   type FlowResult,
   type PhotoKind,
-  goBack,
+  goBack, refreshAll
 } from '@yellobox/core';
 import { EvidenceCamera, SealScanner } from '@yellobox/core/src/camera';
 import { Button, Card, Chips, Field, Notice, Pill, Screen, Text, space } from '@yellobox/ui';
@@ -45,6 +50,12 @@ export default function StationOrder() {
   const damage = useQuery(() => fetchDamage(id), [id]);
   const events = useQuery(() => fetchOrderEvents(id), [id]);
   const partners = useQuery(fetchPartners, []);
+  const smId = order.data?.station_master_id ?? null;
+  const master = useQuery(
+    () => supabase.from('profiles').select('id, full_name, phone, staff_level').eq('id', smId ?? '00000000-0000-0000-0000-000000000000').maybeSingle<{ id: string; full_name: string | null; phone: string | null; staff_level: 'owner' | 'manager' | 'counter' | null }>(),
+    [smId],
+  );
+  const feedback = useQuery(() => fetchOrderFeedback(id), [id]);
   const [mode, setMode] = useState<Mode>({ kind: 'view' });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -57,13 +68,14 @@ export default function StationOrder() {
     photos.refresh();
     damage.refresh();
     events.refresh();
-  }, [order.refresh, photos.refresh, damage.refresh, events.refresh]);
+    feedback.refresh();
+  }, [order.refresh, photos.refresh, damage.refresh, events.refresh, feedback.refresh]);
   useOrdersLive(refresh);
 
   const o = order.data;
   if (!o) {
     return (
-      <Screen>
+      <Screen onRefresh={refreshAll}>
         <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
         <Text muted>{order.loading ? 'Loading…' : 'Order not found.'}</Text>
       </Screen>
@@ -159,7 +171,7 @@ export default function StationOrder() {
   );
 
   return (
-    <Screen>
+    <Screen onRefresh={refreshAll}>
       <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
       <View style={{ gap: space.xs }}>
         <Text variant="title">{o.code}</Text>
@@ -171,6 +183,44 @@ export default function StationOrder() {
         <Card>
           <Notice tone="danger" text={o.flag} />
           {isManager ? <Button title="Mark as dealt with" kind="secondary" small onPress={() => run(clearFlag(o.id))} /> : null}
+        </Card>
+      ) : null}
+
+      {['at_station', 'cleaning', 'cleaned', 'out_for_delivery'].includes(o.stage) || o.station_master_id ? (
+        <Card>
+          <Text variant="heading">Station master</Text>
+          {master.data ? (
+            <Line label={master.data.id === profile?.id ? 'You' : (master.data.full_name ?? 'Staff')} value={master.data.phone ? prettyPhone(master.data.phone) : 'No mobile number yet'} />
+          ) : (
+            <Text muted>Not set yet. Whoever receives the crate becomes the station master.</Text>
+          )}
+          {['at_station', 'cleaning', 'cleaned', 'out_for_delivery'].includes(o.stage) ? (
+            <Text variant="small" muted>The customer sees this name and number until the order is delivered, so they can call about it.</Text>
+          ) : null}
+          {o.station_master_id !== profile?.id && o.stage !== 'delivered' && o.stage !== 'cancelled' ? (
+            <Button title="I’m handling this order" icon="hand-left-outline" kind="secondary" small loading={busy} onPress={() => run(claimStationMaster(o.id))} />
+          ) : null}
+          {master.data && master.data.id === profile?.id && !master.data.phone ? (
+            <Notice tone="danger" text="Add your mobile number in More so the customer can reach you. Until then they see the station’s number." />
+          ) : null}
+        </Card>
+      ) : null}
+
+      {feedback.data ? (
+        <Card>
+          <Text variant="heading">{feedback.data.complaint ? 'Customer complaint' : 'Customer feedback'}</Text>
+          <Line label="Rating" value={`${'★'.repeat(feedback.data.rating)}${'☆'.repeat(5 - feedback.data.rating)}`} />
+          {feedback.data.about !== 'overall' ? <Line label="About" value={feedback.data.about === 'station' ? 'Washing at the station' : feedback.data.about === 'pickup' ? 'Pickup' : 'Delivery'} /> : null}
+          {feedback.data.comment ? <Text>{feedback.data.comment}</Text> : null}
+          {feedback.data.complaint ? (
+            feedback.data.resolved_at ? (
+              <Pill label="Dealt with" tone="success" />
+            ) : isManager ? (
+              <Button title="Mark complaint as dealt with" kind="secondary" small onPress={async () => { const r = await resolveFeedback(feedback.data!.id); setMsg({ ok: r.ok, text: r.message }); feedback.refresh(); }} />
+            ) : (
+              <Pill label="Open" tone="danger" />
+            )
+          ) : null}
         </Card>
       ) : null}
 
