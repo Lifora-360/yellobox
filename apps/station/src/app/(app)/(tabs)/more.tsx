@@ -75,7 +75,7 @@ export default function More() {
         </Group>
         {editing || !profile?.phone ? (
           <Card>
-            <Field label="Your mobile number" keyboardType="number-pad" maxLength={14} value={phone} onChangeText={setPhone} placeholder="Type 10 digits" hint="Customers see this number while you are the station master for their order." />
+            <Field label="Your mobile number" keyboardType="number-pad" maxLength={16} value={phone} onChangeText={setPhone} placeholder="Type 10 digits" hint="Customers see this number while you are the station master for their order." />
             <Button title="Save number" loading={saving} onPress={save} />
             {profile?.phone ? <Button title="Cancel" kind="quiet" onPress={() => setEditing(false)} /> : null}
           </Card>

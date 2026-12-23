@@ -115,7 +115,7 @@ export default function Team() {
               below={
                 phoneFor === p.id ? (
                   <View style={{ gap: space.sm, marginTop: space.md }}>
-                    <Field label="Mobile number" keyboardType="number-pad" maxLength={14} value={phone} onChangeText={setPhone} placeholder="Type 10 digits" />
+                    <Field label="Mobile number" keyboardType="number-pad" maxLength={16} value={phone} onChangeText={setPhone} placeholder="Type 10 digits" />
                     <View style={{ flexDirection: 'row', gap: space.sm }}>
                       <Button title="Save number" small onPress={() => savePhone(p)} />
                       <Button title="Cancel" kind="quiet" small onPress={() => setPhoneFor(null)} />

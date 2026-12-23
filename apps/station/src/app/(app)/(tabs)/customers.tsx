@@ -64,7 +64,7 @@ export default function Customers() {
         <Section title="Add a customer">
           <Card>
             <Field label="Name" value={name} onChangeText={setName} />
-            <Field label="Mobile number" keyboardType="number-pad" maxLength={14} value={phone} onChangeText={setPhone} placeholder="Type 10 digits" hint="For example 98765 43210" />
+            <Field label="Mobile number" keyboardType="number-pad" maxLength={16} value={phone} onChangeText={setPhone} placeholder="Type 10 digits" hint="For example 98765 43210" />
             <Field label="Address (optional)" value={address} onChangeText={setAddress} multiline />
             <Button title="Add customer" loading={busy} onPress={add} />
             <Button title="Cancel" kind="quiet" onPress={() => show(null)} />
@@ -73,7 +73,7 @@ export default function Customers() {
       ) : form === 'link' ? (
         <Section title="Link a Google account" note="For a customer who came to the counter before and now signs in with Google. Their earlier orders and plan move to the Google account. Do this with the customer in front of you.">
           <Card>
-            <Field label="Mobile number from their visits" keyboardType="number-pad" maxLength={14} value={linkPhone} onChangeText={setLinkPhone} placeholder="Type 10 digits" />
+            <Field label="Mobile number from their visits" keyboardType="number-pad" maxLength={16} value={linkPhone} onChangeText={setLinkPhone} placeholder="Type 10 digits" />
             <Field label="Gmail address they sign in with" keyboardType="email-address" autoCapitalize="none" autoComplete="email" value={linkEmail} onChangeText={setLinkEmail} placeholder="name@gmail.com" />
             <Button title="Link" loading={busy} onPress={link} />
             <Button title="Cancel" kind="quiet" onPress={() => show(null)} />

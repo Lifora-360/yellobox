@@ -128,7 +128,7 @@ export function SignIn({ appName, headline, intro, allowGuest }: { appName: stri
                     keyboardType="phone-pad"
                     autoComplete="tel"
                     placeholder="10-digit mobile"
-                    maxLength={14}
+                    maxLength={16}
                     error={error ?? undefined}
                     hint={app === 'customer' ? undefined : 'Use the number the station registered.'}
                   />

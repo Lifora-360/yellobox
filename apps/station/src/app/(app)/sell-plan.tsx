@@ -37,7 +37,7 @@ export default function SellPlan() {
       onMessageClose={() => setMsg(null)}
       footer={<Button title={chosen ? `Start ${chosen.name} plan` : 'Start plan'} loading={busy} onPress={sell} />}>
       <Card>
-        <Field label="Customer’s mobile number" keyboardType="number-pad" maxLength={14} value={phone} onChangeText={setPhone} placeholder="Type 10 digits" hint="For example 98765 43210" />
+        <Field label="Customer’s mobile number" keyboardType="number-pad" maxLength={16} value={phone} onChangeText={setPhone} placeholder="Type 10 digits" hint="For example 98765 43210" />
       </Card>
       <Section title="Which plan?" note="GST is added to these prices when it’s switched on in Prices, plans and GST.">
         {plans.error ? <LoadError text={plans.error} onRetry={plans.refresh} /> : null}

@@ -3,7 +3,7 @@ import { Button, Crate, Empty, LoadError, Notice, Screen, Section, Skeleton, Tex
 import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
 const open = (o: Order) => router.push({ pathname: '/job/[id]', params: { id: o.id } });
 const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
@@ -60,12 +60,12 @@ export default function Jobs() {
 
       {next ? (
         <Crate vessels={next.stage === 'pickup_assigned' ? vesselsFor(next.service) : []} sealed={next.stage !== 'pickup_assigned'} seal={next.delivery_seal}>
-          <View style={{ gap: 4 }}>
+          <Pressable accessibilityRole="button" accessibilityHint="Opens the job" onPress={() => open(next)} style={{ gap: 4 }}>
             <Text variant="strong" color={brand.ink}>{next.stage === 'pickup_assigned' ? `Next: pick up ${inSentence(pickupWhen(next))}` : 'Next: deliver'}</Text>
             <Text variant="title" color={brand.ink}>{next.address}</Text>
             <Text color={brand.ink}>{`${next.code}, ${SERVICES[next.service].name}`}</Text>
             <OrderTags order={next} team />
-          </View>
+          </Pressable>
           <View style={{ flexDirection: 'row', gap: space.sm }}>
             <Button title="Directions" icon="navigate" kind="secondary" onCrate style={{ flex: 1, paddingHorizontal: space.sm }} onPress={() => Linking.openURL(directionsLink(next.address))} />
             <Button title="Open job" kind="ink" style={{ flex: 1, paddingHorizontal: space.sm }} onPress={() => open(next)} />

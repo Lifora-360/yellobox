@@ -44,7 +44,7 @@ export default function Me() {
       <Card>
         <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" />
         {!guest ? (
-          <Field label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="number-pad" maxLength={14} placeholder="Type 10 digits" hint="So the partner can call you. No code needed." autoComplete="tel" error={phoneError} />
+          <Field label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="number-pad" maxLength={16} placeholder="Type 10 digits" hint="So the partner can call you. No code needed." autoComplete="tel" error={phoneError} />
         ) : null}
         <Field label="Pickup and delivery address" value={address} onChangeText={setAddress} multiline placeholder="House, street, area" />
         <Button title="Save" loading={saving} onPress={save} />
