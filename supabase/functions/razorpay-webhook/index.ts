@@ -1,4 +1,4 @@
-// Razorpay calls this when a payment link is paid. It checks Razorpay's signature, then starts the plan.
+// Razorpay calls this when a payment link is paid. It checks Razorpay's signature, then starts the plan or marks the order’s bill as paid.
 // Set it up in Razorpay: Settings > Webhooks > URL https://<project>.supabase.co/functions/v1/razorpay-webhook,
 // event "payment_link.paid", and the same secret as RAZORPAY_WEBHOOK_SECRET here.
 // Deployed without JWT checks: Razorpay can't send one, the signature is the check.

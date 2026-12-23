@@ -1,4 +1,4 @@
-import { OrderList, OrderTags, SERVICES, UpdatesBell, directionsLink, fetchPartnerJobs, inSentence, pickupWhen, refreshAll, useAuth, useOrdersLive, useQuery, vesselsFor, type Order } from '@yellobox/core';
+import { AlertsOffNotice, OrderList, OrderTags, SERVICES, UpdatesBell, directionsLink, fetchPartnerJobs, inSentence, pickupWhen, refreshAll, useAuth, useOrdersLive, useQuery, vesselsFor, type Order } from '@yellobox/core';
 import { Button, Crate, Empty, LoadError, Notice, Scene, Screen, Section, Loading, Text, brand, space } from '@yellobox/ui';
 import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
@@ -47,6 +47,7 @@ export default function Jobs() {
 
   return (
     <Screen title={`Hi ${profile?.full_name?.split(' ')[0] ?? 'there'}`} subtitle={tally || undefined} right={<UpdatesBell />} onRefresh={refreshAll}>
+      <AlertsOffNotice text="Alerts are off, so you won’t hear about new jobs." />
       {blocked ? (
         <Notice tone="accent" text="Location is off, so customers can’t see you coming.">
           <Button title="Open phone settings" kind="secondary" small onPress={() => Linking.openSettings()} />

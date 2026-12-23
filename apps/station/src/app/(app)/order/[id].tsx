@@ -1,5 +1,7 @@
 import {
+  BillLines,
   OrderTags,
+  PAID_BY,
   PhotoStrip,
   SERVICES,
   STAGE_LABEL,
@@ -9,6 +11,7 @@ import {
   clockLabel,
   dayLabel,
   dialable,
+  fetchBill,
   fetchDamage,
   fetchOrder,
   fetchOrderEvents,
@@ -18,7 +21,9 @@ import {
   fetchPhotos,
   goBack,
   inSentence,
+  inr,
   isoDay,
+  parseKg,
   pickupWhen,
   prettyPhone,
   refreshAll,
@@ -28,18 +33,23 @@ import {
   stationDispatch,
   stationHandBack,
   stationReceive,
+  stationSetWeight,
   supabase,
+  takePayment,
   uploadEvidence,
   useAuth,
+  useBillsLive,
   useOrdersLive,
   useQuery,
   vesselsFor,
   type FlowResult,
+  type OrderBill,
+  type PayMethod,
   type PhotoKind,
   type Stage,
 } from '@yellobox/core';
 import { EvidenceCamera, SealScanner } from '@yellobox/core/src/camera';
-import { Button, Card, Chips, Crate, Empty, Field, Group, IconButton, Line, Notice, Pill, Rating, Row, Screen, Section, Loading, SlideToConfirm, Text, brand, space, type Message } from '@yellobox/ui';
+import { Button, Card, Chips, Crate, Empty, Field, Group, IconButton, Line, Notice, Pill, Rating, Row, Screen, Section, Segmented, Loading, SlideToConfirm, Text, brand, space, type Message } from '@yellobox/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, View } from 'react-native';
@@ -71,6 +81,7 @@ export default function StationOrder() {
     () => supabase.from('profiles').select('full_name, phone').eq('id', customerId ?? NOBODY).maybeSingle<{ full_name: string | null; phone: string | null }>(),
     [customerId],
   );
+  const bill = useQuery(() => fetchBill(id), [id]);
   const feedback = useQuery(() => fetchOrderFeedback(id), [id]);
   const [mode, setMode] = useState<Mode>({ kind: 'view' });
   const [msg, setMsg] = useState<Message | null>(null);
@@ -85,8 +96,10 @@ export default function StationOrder() {
     damage.refresh();
     events.refresh();
     feedback.refresh();
-  }, [order.refresh, photos.refresh, damage.refresh, events.refresh, feedback.refresh]);
+    bill.refresh();
+  }, [bill.refresh, order.refresh, photos.refresh, damage.refresh, events.refresh, feedback.refresh]);
   useOrdersLive(refresh);
+  useBillsLive(bill.refresh);
 
   const o = order.data;
   if (!o) {
@@ -120,7 +133,7 @@ export default function StationOrder() {
         <SealScanner
           onCancel={() => setMode({ kind: 'view' })}
           onScan={(code) =>
-            run(receiving ? stationReceive(o.id, code, Number(weight) || undefined) : mode.kind === 'handback' ? stationHandBack(o.id, code) : stationDispatch(o.id, code))
+            run(receiving ? stationReceive(o.id, code, parseKg(weight) || undefined) : mode.kind === 'handback' ? stationHandBack(o.id, code) : stationDispatch(o.id, code))
           }
         />
       </Screen>
@@ -198,7 +211,7 @@ export default function StationOrder() {
   // The one thing that moves this order on. The two washing steps tell the customer, so they need a slide.
   const footer =
     o.stage === 'collected' ? (
-      <Button title="Scan seal to receive" icon="qr-code" onPress={() => setMode({ kind: 'receive' })} />
+      <Button title={o.weight_kg || parseKg(weight) ? 'Scan seal to receive' : 'Enter the weight to receive'} icon={o.weight_kg || parseKg(weight) ? 'qr-code' : undefined} disabled={!o.weight_kg && !parseKg(weight)} onPress={() => setMode({ kind: 'receive' })} />
     ) : o.stage === 'at_station' ? (
       <SlideToConfirm key="wash" title="Slide to start washing" icon="water" loading={busy} onConfirm={() => run(stationAdvance(o.id, 'cleaning'))} />
     ) : o.stage === 'cleaning' ? (
@@ -261,7 +274,7 @@ export default function StationOrder() {
           <Card>
             <Line label="Brought by" value={partnerName(o.pickup_partner_id)} />
             <Line label="Expected seal" value={o.pickup_seal ?? ''} />
-            <Field label="Weight at the station (optional)" unit="kg" keyboardType="decimal-pad" value={weight} onChangeText={setWeight} placeholder={o.weight_kg ? String(o.weight_kg) : ''} />
+            <Field label="Weight at the station" unit="kg" keyboardType="decimal-pad" value={weight} onChangeText={setWeight} placeholder={o.weight_kg ? String(o.weight_kg) : '0.0'} hint={o.weight_kg ? `The partner weighed ${o.weight_kg} kg. Type yours only if it’s different.` : 'The partner didn’t weigh it. The bill needs a weight.'} />
           </Card>
         </Section>
       ) : null}
@@ -297,6 +310,8 @@ export default function StationOrder() {
           </Card>
         </Section>
       ) : null}
+
+      {bill.data && o.stage !== 'cancelled' ? <Bill bill={bill.data} busy={busy} onPay={(m) => run(takePayment(o.id, m))} onWeight={(kg) => run(stationSetWeight(o.id, kg))} /> : null}
 
       <Section title="People">
         <Group>
@@ -362,5 +377,36 @@ export default function StationOrder() {
         </Card>
       </Section>
     </Screen>
+  );
+}
+
+/** What the customer owes, taking the money, and fixing a weight that was typed wrong. */
+function Bill({ bill, busy, onPay, onWeight }: { bill: OrderBill; busy: boolean; onPay: (m: PayMethod) => void; onWeight: (kg: number) => void }) {
+  const [method, setMethod] = useState<PayMethod>('cash');
+  const [fixing, setFixing] = useState(false);
+  const [kg, setKg] = useState('');
+  const due = bill.status === 'due';
+  return (
+    <Section title="Bill" right={<Pill label={due ? 'To pay' : bill.status === 'paid' ? `Paid by ${PAID_BY[bill.method ?? 'cash']}` : 'Covered by plan'} tone={due ? 'accent' : 'success'} />}>
+      <Card style={{ gap: space.md }}>
+        <Line label="Weight" value={`${Number(bill.kg)} kg`} />
+        <BillLines bill={bill} />
+        {due ? (
+          <>
+            <Segmented<PayMethod> options={[{ key: 'cash', label: 'Cash' }, { key: 'upi', label: 'UPI' }, { key: 'card', label: 'Card' }]} value={method} onChange={setMethod} />
+            <Button title={`I’ve received ${inr(Number(bill.total))}`} kind="secondary" small loading={busy} onPress={() => onPay(method)} />
+          </>
+        ) : null}
+        {bill.status === 'paid' ? null : fixing ? (
+          <>
+            <Field label="Correct weight" unit="kg" keyboardType="decimal-pad" value={kg} onChangeText={setKg} placeholder={String(Number(bill.kg))} hint="The bill changes and the customer is told." />
+            <Button title="Save weight" kind="secondary" small disabled={!parseKg(kg)} loading={busy} onPress={() => { onWeight(parseKg(kg)); setFixing(false); setKg(''); }} />
+            <Button title="Cancel" kind="quiet" small onPress={() => setFixing(false)} />
+          </>
+        ) : (
+          <Button title="Correct the weight" kind="quiet" small onPress={() => setFixing(true)} />
+        )}
+      </Card>
+    </Section>
   );
 }

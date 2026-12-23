@@ -37,6 +37,15 @@
           "cameraPermission": "YelloBox uses the camera to scan crate seals and take evidence photos of utensils.",
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon-alert.png",
+          "color": "#0B3B33",
+          "defaultChannel": "orders",
+          "enableRemoteNotifications": false
+        }
       ]
     ],
     "experiments": {

@@ -5,12 +5,15 @@ import {
   STAGE_LABEL,
   dialable,
   directionsLink,
+  fetchBill,
   fetchDamage,
   fetchOrder,
   fetchOrderItems,
   fetchPhotos,
   goBack,
   inSentence,
+  inr,
+  parseKg,
   partnerCollect,
   partnerDeliver,
   pickupWhen,
@@ -36,6 +39,7 @@ export default function Job() {
   const items = useQuery(() => fetchOrderItems(id), [id]);
   const photos = useQuery(() => fetchPhotos(id), [id]);
   const damage = useQuery(() => fetchDamage(id), [id]);
+  const bill = useQuery(() => fetchBill(id), [id]);
   const customerId = order.data?.customer_id ?? null;
   const customer = useQuery(
     () => supabase.from('profiles').select('full_name, phone').eq('id', customerId ?? '00000000-0000-0000-0000-000000000000').maybeSingle<{ full_name: string | null; phone: string | null }>(),
@@ -52,7 +56,8 @@ export default function Job() {
     order.refresh();
     photos.refresh();
     damage.refresh();
-  }, [order.refresh, photos.refresh, damage.refresh]);
+    bill.refresh();
+  }, [order.refresh, photos.refresh, damage.refresh, bill.refresh]);
   useOrdersLive(order.refresh);
 
   const o = order.data;
@@ -64,6 +69,7 @@ export default function Job() {
     );
   }
 
+  const kg = parseKg(weight);
   const isPickup = o.stage === 'pickup_assigned';
   const isDelivery = o.stage === 'out_for_delivery';
   const pickupPhotos = (photos.data ?? []).filter((p) => p.kind === 'pickup').length;
@@ -133,7 +139,7 @@ export default function Job() {
           onCancel={() => setMode({ kind: 'view' })}
           onScan={async (code) => {
             setBusy(true);
-            const r = isPickup ? await partnerCollect(o.id, code, Number(weight) || undefined) : await partnerDeliver(o.id, code);
+            const r = isPickup ? await partnerCollect(o.id, code, kg) : await partnerDeliver(o.id, code);
             setBusy(false);
             done(r.ok, r.message);
           }}
@@ -152,11 +158,10 @@ export default function Job() {
   // One main button at a time: whatever has to happen next.
   const footer = !isPickup && !isDelivery ? null : !photoCount ? (
     <Button title="Take photo" icon="camera" onPress={photo} />
+  ) : isPickup && !kg ? (
+    <Button title="Enter the weight to finish" disabled />
   ) : (
-    <>
-      {isPickup && !Number(weight) ? <Text variant="small" muted style={{ textAlign: 'center' }}>No weight entered. The station will weigh it.</Text> : null}
-      <Button title={isPickup ? 'Scan seal and finish pickup' : 'Scan seal and hand over'} icon="qr-code" onPress={() => setMode({ kind: 'seal' })} />
-    </>
+    <Button title={isPickup ? 'Scan seal and finish pickup' : 'Scan seal and hand over'} icon="qr-code" onPress={() => setMode({ kind: 'seal' })} />
   );
 
   return (
@@ -194,7 +199,7 @@ export default function Job() {
             {damage.data?.length ? <Card style={{ gap: space.sm }}>{damage.data.map((d) => <Line key={d.id} label={d.item} value={d.note ?? ''} />)}</Card> : null}
             <Button title="Record damage" icon="alert-circle-outline" kind="secondary" small onPress={() => setMode({ kind: 'damage' })} />
           </Step>
-          <Step n={4} title="Weigh the crate" done={Number(weight) > 0} last>
+          <Step n={4} title="Weigh the crate" done={kg > 0} body="The customer’s bill is made from this weight." last>
             <Field label="Weight" unit="kg" keyboardType="decimal-pad" value={weight} onChangeText={setWeight} placeholder={o.est_kg ? `About ${o.est_kg}` : '0.0'} />
           </Step>
         </View>
@@ -206,7 +211,14 @@ export default function Job() {
         <View>
           <Step n={1} title="Show the seal" body={`Let the customer see that ${o.delivery_seal ?? 'the seal'} is unbroken.`} />
           <Step n={2} title="Photo at the door" done={deliveryPhotos > 0} body={deliveryPhotos ? 'Photo taken' : 'The sealed crate, with the seal in view.'} />
-          <Step n={3} title="Scan and hand over" last />
+          {bill.data ? (
+            <Step
+              n={3}
+              title={bill.data.status === 'due' ? `Collect ${inr(Number(bill.data.total))}` : 'Nothing to collect'}
+              body={bill.data.status === 'due' ? 'In cash or UPI. Give it to the station, who mark the bill as paid.' : bill.data.status === 'paid' ? 'This order is already paid.' : 'Their plan covers this order.'}
+            />
+          ) : null}
+          <Step n={bill.data ? 4 : 3} title="Scan and hand over" last />
         </View>
       ) : null}
 

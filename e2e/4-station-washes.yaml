@@ -45,6 +45,10 @@ appId: app.yellobox.station
 - tapOn: "More Kadai"
 - scrollUntilVisible: { element: "More Pressure cooker", direction: DOWN }
 - tapOn: "More Pressure cooker"
+- scrollUntilVisible: { element: "About [0-9]+[.][0-9]", direction: DOWN, centerElement: true }
+- tapOn: "About [0-9]+[.][0-9]"
+- inputText: "4.5"
+- hideKeyboard
 - takeScreenshot: station-walk-in-form
 - tapOn: "Check in"
 - extendedWaitUntil: { visible: "Check in with the customer", timeout: 30000 }

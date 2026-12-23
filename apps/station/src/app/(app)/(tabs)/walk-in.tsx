@@ -1,4 +1,4 @@
-import { SERVICES, ServicePicker, estimateKg, fetchSettings, inr, round1, stationWalkIn, toE164, useAuth, useQuery, vesselsFor, type ServiceCode, type Speed } from '@yellobox/core';
+import { SERVICES, ServicePicker, estimateKg, fetchSettings, inr, parseKg, round1, stationWalkIn, toE164, useAuth, useQuery, vesselsFor, type ServiceCode, type Speed } from '@yellobox/core';
 import { Button, Card, Choice, Counter, Crate, Field, Group, Screen, Section, Text, Toggle, brand, buzz, space, useTheme } from '@yellobox/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -26,7 +26,8 @@ export default function WalkIn() {
   const s = settings.data;
   const counted = Object.entries(items).filter(([, q]) => q > 0).map(([n, qty]) => ({ name: n, qty }));
   const count = counted.reduce((a, b) => a + b.qty, 0);
-  const kg = Number(weight) || estimateKg(service, items);
+  const weighed = parseKg(weight);
+  const kg = weighed || estimateKg(service, items);
 
   const fail = (text: string) => {
     buzz.error();
@@ -38,13 +39,14 @@ export default function WalkIn() {
     const e164 = toE164(phone);
     if (!e164) return fail('Enter the customer’s 10-digit mobile number.');
     if (!count) return fail('Count at least one item with the customer.');
+    if (!weighed) return fail('Weigh the crate and enter the weight. The bill is made from it.');
     setBusy(true);
     const r = await stationWalkIn({
       phone: e164,
       name: name.trim(),
       service,
       items: counted,
-      weightKg: Number(weight) || estimateKg(service, items) || undefined,
+      weightKg: weighed,
       crates,
       fragile,
       fragileNote: fragile ? fragileNote : undefined,
@@ -70,7 +72,7 @@ export default function WalkIn() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
         <View style={{ flex: 1 }}>
           <Text variant="heading" color={brand.ink}>{count ? `${count} item${count === 1 ? '' : 's'}` : 'Nothing counted yet'}</Text>
-          <Text variant="small" color={brand.ink}>{count ? `${Number(weight) ? '' : 'About '}${round1(kg)} kg` : 'Count with the customer'}</Text>
+          <Text variant="small" color={brand.ink}>{count ? `${weighed ? '' : 'About '}${round1(kg)} kg` : 'Count with the customer'}</Text>
         </View>
         <Button title="Check in" kind="ink" loading={busy} onPress={checkIn} />
       </View>
@@ -98,7 +100,7 @@ export default function WalkIn() {
             {fragile ? <Field label="What to take care with" value={fragileNote} onChangeText={setFragileNote} placeholder="Glass lid, old brass lamp" /> : null}
           </View>
           <View style={{ padding: space.lg }}>
-            <Field label="Weight on the scale" unit="kg" keyboardType="decimal-pad" value={weight} onChangeText={setWeight} placeholder={`About ${estimateKg(service, items).toFixed(1)}`} />
+            <Field label="Weight on the scale" unit="kg" keyboardType="decimal-pad" value={weight} onChangeText={(v) => { setWeight(v); setError(null); }} placeholder={`About ${estimateKg(service, items).toFixed(1)}`} />
           </View>
         </Group>
       </Section>

@@ -23,6 +23,7 @@ concurrency:
 jobs:
   build:
     uses: ./.github/workflows/android-test-builds.yml
+    secrets: inherit
 
   e2e:
     needs: build

@@ -6,18 +6,21 @@ import {
   SERVICE_VESSEL,
   UpdatesBell,
   dayLabel,
+  fetchDueBills,
   fetchMyOrders,
   inSentence,
+  inr,
   pickupWhen,
   refreshAll,
   useAuth,
+  useBillsLive,
   useOrdersLive,
   useQuery,
   vesselsFor,
   type Order,
   type ServiceCode,
 } from '@yellobox/core';
-import { Button, Crate, Emblem, LoadError, Pill, Scene, Screen, Section, Loading, Text, Vessel, brand, radius, space, useTheme } from '@yellobox/ui';
+import { Button, Crate, Emblem, LoadError, Notice, Pill, Scene, Screen, Section, Loading, Text, Vessel, brand, radius, space, useTheme } from '@yellobox/ui';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
@@ -33,6 +36,9 @@ export default function Home() {
   const { profile } = useAuth();
   const orders = useQuery(fetchMyOrders, []);
   useOrdersLive(orders.refresh);
+  const due = useQuery(fetchDueBills, []);
+  useBillsLive(due.refresh);
+  const owed = (due.data ?? []).filter((b) => b.orders && b.orders.stage !== 'cancelled');
   const plan = usePlan();
   const active = (orders.data ?? [])
     .filter((o) => o.stage !== 'delivered' && o.stage !== 'cancelled')
@@ -80,6 +86,12 @@ export default function Home() {
           <Button title="Book a pickup" kind="ink" onPress={() => router.push('/book')} />
         </Crate>
       )}
+
+      {owed.length ? (
+        <Notice tone="accent" text={owed.length === 1 ? `${inr(Number(owed[0].total))} to pay for ${owed[0].orders!.code}.` : `${inr(owed.reduce((a, b) => a + Number(b.total), 0))} to pay for ${owed.length} orders.`}>
+          <Button title={owed.length === 1 ? 'See the bill' : 'See the oldest bill'} kind="secondary" small onPress={() => router.push({ pathname: '/order/[id]', params: { id: owed[0].order_id } })} />
+        </Notice>
+      ) : null}
 
       {rest.length ? (
         <Section title="Also on the move">

@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { toE164 } from './domain';
+import { turnOffAlerts } from './push';
 import { supabase } from './supabase';
 import type { AppKind, Profile, Role } from './types';
 
@@ -154,6 +155,8 @@ export function AuthProvider({ app, children }: { app: AppKind; children: ReactN
         await loadProfile(session);
       },
       async signOut() {
+        // Never let a slow connection keep someone signed in.
+        await withTimeout(turnOffAlerts(), 4000).catch(() => {});
         await supabase.auth.signOut();
       },
     }),
