@@ -1,0 +1,13 @@
+# Drag the slider at the bottom of the screen all the way to the right. Needs TITLE, the words on it.
+appId: app.yellobox.station
+---
+- extendedWaitUntil:
+    visible: "${TITLE}"
+    timeout: 20000
+- swipe:
+    start: "12%,93%"
+    end: "96%,93%"
+    duration: 900
+- extendedWaitUntil:
+    notVisible: "${TITLE}"
+    timeout: 20000

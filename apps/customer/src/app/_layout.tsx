@@ -1,4 +1,5 @@
 import { AuthProvider, CrashScreen, StartingScreen, useAuth } from '@yellobox/core';
+import { useBrandFonts } from '@yellobox/ui';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -10,7 +11,9 @@ SplashScreen.preventAutoHideAsync();
 export const ErrorBoundary = CrashScreen;
 
 function Navigator() {
-  const { profile, loading } = useAuth();
+  const { profile, loading: signingIn } = useAuth();
+  const fonts = useBrandFonts();
+  const loading = signingIn || !fonts;
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
   }, [loading]);

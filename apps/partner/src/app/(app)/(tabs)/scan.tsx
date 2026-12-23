@@ -1,6 +1,6 @@
 import { fetchPartnerJobs, useAuth } from '@yellobox/core';
 import { SealScanner } from '@yellobox/core/src/camera';
-import { Button, Notice, Screen, Text } from '@yellobox/ui';
+import { Button, Notice, Screen } from '@yellobox/ui';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
@@ -12,13 +12,11 @@ export default function Scan() {
   useFocusEffect(useCallback(() => setKey((k) => k + 1), []));
 
   return (
-    <Screen>
-      <Text variant="title">Scan a seal</Text>
-      <Text muted>Scan the seal on a crate to open its job and check it belongs to that order.</Text>
+    <Screen title="Scan a seal" subtitle="Opens the job this crate belongs to.">
       {result ? (
         <>
           <Notice tone="danger" text={result} />
-          <Button title="Scan again" kind="secondary" onPress={() => { setResult(null); setKey((k) => k + 1); }} />
+          <Button title="Scan again" onPress={() => { setResult(null); setKey((k) => k + 1); }} />
         </>
       ) : (
         <SealScanner
@@ -27,7 +25,7 @@ export default function Scan() {
             const { data } = await fetchPartnerJobs(profile!.id);
             const job = (data ?? []).find((o) => o.pickup_seal === code || o.delivery_seal === code);
             if (job) router.push({ pathname: '/job/[id]', params: { id: job.id } });
-            else setResult(`Seal ${code} isn’t on any of your current jobs. Don’t accept or hand over this crate. Call the station.`);
+            else setResult(`Seal ${code} isn’t on any of your current jobs. Don’t take or hand over this crate. Call the station.`);
             setKey((k) => k + 1);
           }}
         />

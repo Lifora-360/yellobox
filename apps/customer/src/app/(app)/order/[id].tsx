@@ -1,35 +1,39 @@
 import {
-  Line,
+  CUSTOMER_HEADLINE,
+  CustomerStepBar,
   PhotoStrip,
   SERVICES,
-  SLOTS,
-  Stepper,
+  Timeline,
   acknowledgeDamage,
   ago,
   cancelOrder,
-  customerLabel,
   dayLabel,
-  fetchDamage,
-  fetchOrderFeedback,
-  fetchStationContact,
   dialable,
-  giveFeedback,
-  prettyPhone,
-  whatsappLink,
-  type FeedbackAbout,
+  dueBack,
+  fetchDamage,
   fetchOrder,
+  fetchOrderEvents,
+  fetchOrderFeedback,
   fetchOrderItems,
   fetchOrderPartnerLocation,
   fetchPhotos,
-  pickupWhen,
+  fetchSettings,
+  fetchStationContact,
+  giveFeedback,
+  goBack,
+  inSentence,
   mapsLink,
-  stageTone,
+  pickupWhen,
+  prettyPhone,
+  refreshAll,
   useLocationsLive,
   useOrdersLive,
   useQuery,
-  goBack, refreshAll
+  vesselsFor,
+  whatsappLink,
+  type FeedbackAbout,
 } from '@yellobox/core';
-import { Button, Card, Chips, Field, Notice, Pill, Screen, Text, space, useTheme } from '@yellobox/ui';
+import { Button, Card, Chips, Crate, Empty, Field, Icon, Line, Lines, Notice, Screen, Section, Skeleton, Text, Toggle, brand, buzz, space, useTheme, type Message } from '@yellobox/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, View } from 'react-native';
@@ -38,225 +42,246 @@ export default function OrderDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const order = useQuery(() => fetchOrder(id), [id]);
   const items = useQuery(() => fetchOrderItems(id), [id]);
+  const events = useQuery(() => fetchOrderEvents(id), [id]);
   const photos = useQuery(() => fetchPhotos(id), [id]);
   const damage = useQuery(() => fetchDamage(id), [id]);
   const where = useQuery(() => fetchOrderPartnerLocation(id), [id]);
   const stage = order.data?.stage;
+  const settings = useQuery(() => fetchSettings(order.data?.station_id ?? ''), [order.data?.station_id]);
   const contact = useQuery(() => fetchStationContact(id), [id, stage]);
   const feedback = useQuery(() => fetchOrderFeedback(id), [id]);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(() => {
     order.refresh();
+    events.refresh();
     photos.refresh();
     damage.refresh();
-  }, [order.refresh, photos.refresh, damage.refresh]);
+  }, [order.refresh, events.refresh, photos.refresh, damage.refresh]);
   useOrdersLive(refresh);
   useLocationsLive(where.refresh);
 
   const o = order.data;
-  const canCancel = o && (o.stage === 'requested' || o.stage === 'pickup_assigned');
+  if (!o) {
+    return (
+      <Screen onBack={() => goBack()} onRefresh={refreshAll}>
+        {order.loading ? <Skeleton rows={3} height={150} /> : <Empty title="We couldn’t find this order" body="Pull down to try again, or go back to your orders." />}
+      </Screen>
+    );
+  }
+
+  const canCancel = o.stage === 'requested' || o.stage === 'pickup_assigned';
+  const due = dueBack(o, events.data, settings.data);
+  const sealed = o.stage === 'collected' || o.stage === 'out_for_delivery';
+  const line =
+    o.stage === 'cancelled' ? 'No partner will come for this one.'
+    : canCancel ? `Pickup ${inSentence(pickupWhen(o))}`
+    : o.stage === 'delivered' ? `${SERVICES[o.service].name}, ${dayLabel(o.pickup_date)}`
+    : due ? `Due back by ${due}`
+    : SERVICES[o.service].name;
+
+  const askCancel = () =>
+    Alert.alert('Cancel this pickup?', 'The partner won’t come for it.', [
+      { text: 'Keep it', style: 'cancel' },
+      {
+        text: 'Cancel pickup',
+        style: 'destructive',
+        onPress: async () => {
+          setBusy(true);
+          const r = await cancelOrder(o.id);
+          setBusy(false);
+          setMsg({ ok: r.ok, text: r.message });
+          order.refresh();
+        },
+      },
+    ]);
 
   return (
-    <Screen onRefresh={refreshAll}>
-      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
-      {!o ? (
-        <Text muted>{order.loading ? 'Loading…' : 'We couldn’t find this order.'}</Text>
-      ) : (
-        <>
-          <View style={{ gap: space.xs }}>
-            <Text variant="title">{SERVICES[o.service].name}</Text>
-            <Text muted>{`${o.code} · ${pickupWhen(o)}${o.speed === 'express' ? ' · Express' : ''}`}</Text>
+    <Screen onBack={() => goBack()} onRefresh={refreshAll} message={msg} onMessageClose={() => setMsg(null)}>
+      <Crate
+        vessels={o.stage === 'cancelled' ? [] : vesselsFor(o.service, items.data)}
+        sealed={sealed}
+        seal={o.stage === 'collected' ? o.pickup_seal : o.delivery_seal}
+        clean={o.stage === 'cleaned' || o.stage === 'delivered'}
+        size={84}>
+        <View style={{ gap: 2 }}>
+          <Text variant="display" color={brand.ink}>{CUSTOMER_HEADLINE[o.stage]}</Text>
+          <Text variant="strong" color={brand.ink}>{line}</Text>
+        </View>
+        {o.stage !== 'cancelled' ? <CustomerStepBar stage={o.stage} /> : null}
+        <Text color={brand.ink}>{o.code}</Text>
+      </Crate>
+
+      {o.stage === 'out_for_delivery' && o.delivery_seal ? (
+        <Notice tone="accent" text={`Before you accept the crate, check that seal ${o.delivery_seal} is unbroken.`} />
+      ) : null}
+
+      {(o.stage === 'pickup_assigned' || o.stage === 'out_for_delivery') && where.data ? (
+        <Card>
+          <View>
+            <Text variant="heading">{o.stage === 'pickup_assigned' ? 'Your partner is on the way to you' : 'Your crate is on the road'}</Text>
+            <Text muted>{`Location updated ${ago(where.data.updated_at)}`}</Text>
           </View>
-          {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}
+          <Button title="See on map" icon="map-outline" kind="secondary" small onPress={() => Linking.openURL(mapsLink(where.data!.lat, where.data!.lng))} />
+        </Card>
+      ) : null}
+
+      {contact.data ? (
+        <Card>
+          <View>
+            <Text variant="heading">{contact.data.personal ? contact.data.name : contact.data.station}</Text>
+            <Text muted>{contact.data.personal ? 'Looking after your vessels at the station' : 'Your vessels are here'}</Text>
+          </View>
+          {contact.data.phone ? (
+            <View style={{ flexDirection: 'row', gap: space.sm }}>
+              <Button title="Call" icon="call" kind="secondary" small style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${dialable(contact.data!.phone!)}`)} />
+              <Button title="WhatsApp" icon="logo-whatsapp" kind="secondary" small style={{ flex: 1 }} onPress={() => Linking.openURL(whatsappLink(contact.data!.phone!, `Hi, about my YelloBox order ${o.code}: `))} />
+            </View>
+          ) : null}
+          {contact.data.phone ? <Text variant="small" muted>{prettyPhone(contact.data.phone)}</Text> : null}
+        </Card>
+      ) : null}
+
+      {o.stage === 'delivered' ? <FeedbackCard key={feedback.data?.id ?? 'new'} orderId={o.id} existing={feedback.data} onSaved={feedback.refresh} /> : null}
+
+      {damage.data?.length ? (
+        <Section title="Damage we found at pickup" note="Recorded before washing, so you know it was already there.">
           <Card>
-            <Pill label={customerLabel(o.stage)} tone={stageTone(o.stage)} />
-            {o.stage === 'cancelled' ? <Text muted>This order was cancelled.</Text> : <Stepper stage={o.stage} />}
-          </Card>
-
-          {(o.stage === 'pickup_assigned' || o.stage === 'out_for_delivery') && where.data ? (
-            <Card>
-              <Text variant="heading">{o.stage === 'pickup_assigned' ? 'Your pickup partner' : 'Your delivery partner'}</Text>
-              <Text variant="small" muted>{`Location updated ${ago(where.data.updated_at)}`}</Text>
-              <Button title="See on map" icon="map-outline" kind="secondary" small onPress={() => Linking.openURL(mapsLink(where.data!.lat, where.data!.lng))} />
-            </Card>
-          ) : null}
-
-          {contact.data ? (
-            <Card>
-              <Text variant="heading">Your station master</Text>
-              <Text>{contact.data.personal ? `${contact.data.name} is looking after your utensils at the station. Call or WhatsApp with any question about this order.` : `Your utensils are at ${contact.data.station}. Call or WhatsApp the station with any question about this order.`}</Text>
-              {contact.data.phone ? (
-                <>
-                  <Line label={contact.data.personal ? contact.data.name : 'Station'} value={prettyPhone(contact.data.phone)} />
-                  <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
-                    <Button title="Call" icon="call-outline" small onPress={() => Linking.openURL(`tel:${dialable(contact.data!.phone!)}`)} />
-                    <Button title="WhatsApp" icon="logo-whatsapp" kind="secondary" small onPress={() => Linking.openURL(whatsappLink(contact.data!.phone!, `Hi, about my YelloBox order ${o.code}: `))} />
-                  </View>
-                </>
-              ) : null}
-            </Card>
-          ) : null}
-
-          {o.stage === 'delivered' ? <FeedbackCard orderId={o.id} existing={feedback.data} onSaved={feedback.refresh} /> : null}
-
-          {damage.data?.length ? (
-            <Card>
-              <Text variant="heading">Existing damage noted at pickup</Text>
-              <Text variant="small" muted>Our partner recorded these before washing, so nothing is blamed on the wash.</Text>
-              {damage.data.map((d) => (
-                <View key={d.id} style={{ gap: space.xs }}>
-                  <Line label={d.item} value={d.note ?? ''} />
-                  {d.customer_approved_at ? (
-                    <Text variant="small" muted>You confirmed this.</Text>
-                  ) : (
-                    <Button
-                      title="I’ve seen this"
-                      kind="secondary"
-                      small
-                      onPress={async () => {
-                        const r = await acknowledgeDamage(d.id);
-                        setMsg({ ok: r.ok, text: r.message });
-                        damage.refresh();
-                      }}
-                    />
-                  )}
+            {damage.data.map((d) => (
+              <View key={d.id} style={{ gap: space.sm }}>
+                <View>
+                  <Text variant="strong">{d.item}</Text>
+                  {d.note ? <Text muted>{d.note}</Text> : null}
                 </View>
-              ))}
-            </Card>
-          ) : null}
-
-          <Card>
-            <Text variant="heading">Photos</Text>
-            <PhotoStrip photos={photos.data ?? []} />
-          </Card>
-
-          <Card>
-            <Text variant="heading">Details</Text>
-            {(items.data ?? []).map((i) => <Line key={i.id} label={i.name} value={`× ${i.qty}`} />)}
-            <Line label="Crates" value={String(o.crates)} />
-            <Line label="Weight" value={o.weight_kg != null ? `${o.weight_kg} kg` : o.est_kg != null ? `About ${o.est_kg} kg` : 'Weighed at pickup'} />
-            {o.pickup_seal ? <Line label="Pickup seal" value={o.pickup_seal} /> : null}
-            {o.delivery_seal ? <Line label="Delivery seal" value={o.delivery_seal} /> : null}
-            {o.fragile ? <Line label="Fragile" value={o.fragile_note ?? 'Yes'} /> : null}
-            <Line label="Address" value={o.address} />
-          </Card>
-
-          {o.stage === 'out_for_delivery' && o.delivery_seal ? (
-            <Notice text={`Your crate is sealed with ${o.delivery_seal}. Check the seal is unbroken and the code matches before you accept it.`} />
-          ) : null}
-
-          {canCancel ? (
-            <Button
-              title="Cancel pickup"
-              kind="danger"
-              loading={busy}
-              onPress={() =>
-                Alert.alert('Cancel this pickup?', 'The partner won’t come for it.', [
-                  { text: 'Keep it', style: 'cancel' },
-                  {
-                    text: 'Cancel pickup',
-                    style: 'destructive',
-                    onPress: async () => {
-                      setBusy(true);
-                      const r = await cancelOrder(o.id);
-                      setBusy(false);
+                {d.customer_approved_at ? (
+                  <Text variant="small" muted>You confirmed this</Text>
+                ) : (
+                  <Button
+                    title="I’ve seen this"
+                    kind="secondary"
+                    small
+                    onPress={async () => {
+                      const r = await acknowledgeDamage(d.id);
                       setMsg({ ok: r.ok, text: r.message });
-                      order.refresh();
-                    },
-                  },
-                ])
-              }
-            />
-          ) : null}
-        </>
-      )}
+                      damage.refresh();
+                    }}
+                  />
+                )}
+              </View>
+            ))}
+          </Card>
+        </Section>
+      ) : null}
+
+      {o.stage !== 'cancelled' ? (
+        <Section title="Step by step">
+          <Card><Timeline stage={o.stage} events={events.data} /></Card>
+        </Section>
+      ) : null}
+
+      {photos.data?.length ? (
+        <Section title="Photos"><PhotoStrip photos={photos.data} /></Section>
+      ) : null}
+
+      <Section title="In the crate">
+        <Lines>
+          {(items.data ?? []).map((i) => <Line key={i.id} label={i.name} value={String(i.qty)} />)}
+          <Line label="Weight" value={o.weight_kg != null ? `${o.weight_kg} kg` : o.est_kg != null ? `About ${o.est_kg} kg` : 'Weighed at pickup'} />
+          <Line label="Crates" value={String(o.crates)} />
+          {o.fragile ? <Line label="Fragile" value={o.fragile_note ?? 'Yes'} /> : null}
+        </Lines>
+      </Section>
+
+      <Section title="Pickup and seals">
+        <Lines>
+          <Line label="Service" value={o.speed === 'express' ? `${SERVICES[o.service].name}, Express` : SERVICES[o.service].name} />
+          <Line label="Pickup" value={o.walk_in ? 'Brought to the station' : pickupWhen(o)} />
+          <Line label="Address" value={o.address} />
+          {o.pickup_seal ? <Line label="Pickup seal" value={o.pickup_seal} /> : null}
+          {o.delivery_seal ? <Line label="Delivery seal" value={o.delivery_seal} /> : null}
+        </Lines>
+      </Section>
+
+      {canCancel ? <Button title="Cancel pickup" kind="danger" loading={busy} onPress={askCancel} /> : null}
     </Screen>
   );
 }
 
 const ABOUT: { key: FeedbackAbout; label: string }[] = [
-  { key: 'overall', label: 'Overall' },
+  { key: 'overall', label: 'Everything' },
   { key: 'pickup', label: 'Pickup' },
   { key: 'station', label: 'Washing' },
   { key: 'delivery', label: 'Delivery' },
 ];
+const WORDS = ['', 'Bad', 'Not good', 'It was fine', 'Good', 'Spotless'];
 
-/** Stars, an optional note, and "this is a complaint". Low ratings count as complaints. */
-function FeedbackCard({ orderId, existing, onSaved }: { orderId: string; existing: { rating: number; comment: string | null; complaint: boolean; about: FeedbackAbout } | null; onSaved: () => void }) {
+function Stars({ value, onChange }: { value: number; onChange?: (n: number) => void }) {
   const t = useTheme();
-  const [editing, setEditing] = useState(false);
+  return (
+    <View style={{ flexDirection: 'row', gap: space.xs, marginLeft: -4 }} accessibilityLabel={onChange ? undefined : `${value} of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Pressable key={n} disabled={!onChange} accessibilityRole="button" accessibilityLabel={`${n} star${n > 1 ? 's' : ''}`} accessibilityState={{ selected: n <= value }} onPress={() => { buzz.tick(); onChange?.(n); }} style={{ padding: 4 }}>
+          <Icon name={n <= value ? 'star' : 'star-outline'} size={onChange ? 38 : 26} color={n <= value ? brand.crateRim : t.textMuted} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** Stars first; the questions open once there is a rating. Low ratings count as complaints. */
+function FeedbackCard({ orderId, existing, onSaved }: { orderId: string; existing: { rating: number; comment: string | null; complaint: boolean; about: FeedbackAbout } | null; onSaved: () => void }) {
+  const [editing, setEditing] = useState(!existing);
   const [rating, setRating] = useState(existing?.rating ?? 0);
   const [about, setAbout] = useState<FeedbackAbout>(existing?.about ?? 'overall');
   const [comment, setComment] = useState(existing?.comment ?? '');
   const [complaint, setComplaint] = useState(existing?.complaint ?? false);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   if (existing && !editing) {
     return (
       <Card>
         <Text variant="heading">{existing.complaint ? 'Your complaint' : 'Your feedback'}</Text>
-        <Text variant="title" color={t.accent}>{'★'.repeat(existing.rating) + '☆'.repeat(5 - existing.rating)}</Text>
+        <Stars value={existing.rating} />
         {existing.comment ? <Text>{existing.comment}</Text> : null}
-        {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}
-        <Button
-          title="Change"
-          kind="secondary"
-          small
-          onPress={() => {
-            setRating(existing.rating);
-            setAbout(existing.about);
-            setComment(existing.comment ?? '');
-            setComplaint(existing.complaint);
-            setEditing(true);
-          }}
-        />
+        <Button title="Change" kind="secondary" small onPress={() => setEditing(true)} />
       </Card>
     );
   }
 
   const low = rating > 0 && rating <= 2;
   async function send() {
-    if (!rating) return setMsg({ ok: false, text: 'Tap the stars to rate this order.' });
     setBusy(true);
+    setError(null);
     const r = await giveFeedback({ orderId, rating, comment: comment.trim() || undefined, complaint, about });
     setBusy(false);
-    setMsg({ ok: r.ok, text: r.message });
-    if (r.ok) {
-      setEditing(false);
-      onSaved();
-    }
+    if (!r.ok) return setError(r.message);
+    buzz.success();
+    setEditing(false);
+    onSaved();
   }
 
   return (
     <Card>
-      <Text variant="heading">How was this order?</Text>
-      <View style={{ flexDirection: 'row', gap: space.sm }}>
-        {[1, 2, 3, 4, 5].map((n) => (
-          <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} star${n > 1 ? 's' : ''}`} onPress={() => setRating(n)} hitSlop={6}>
-            <Text variant="title" color={n <= rating ? t.accent : t.textMuted} style={{ fontSize: 34, lineHeight: 40 }}>{n <= rating ? '★' : '☆'}</Text>
-          </Pressable>
-        ))}
+      <View>
+        <Text variant="heading">How was this order?</Text>
+        <Text muted>{rating ? WORDS[rating] : 'Tap a star'}</Text>
       </View>
-      <Text variant="small" muted>What is it about?</Text>
-      <Chips options={ABOUT} value={about} onChange={setAbout} />
-      <Field
-        label={complaint || low ? 'What went wrong?' : 'Anything to tell us? (optional)'}
-        value={comment}
-        onChangeText={setComment}
-        multiline
-        style={{ minHeight: 72, textAlignVertical: 'top' }}
-      />
-      <Chips
-        options={[{ key: 'no', label: 'Just feedback' }, { key: 'yes', label: 'This is a complaint' }]}
-        value={complaint || low ? 'yes' : 'no'}
-        onChange={(k) => setComplaint(k === 'yes')}
-      />
-      {low ? <Text variant="small" muted>Sorry it wasn’t good. The station owner sees this as a complaint and will call you.</Text> : null}
-      {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}
-      <Button title="Send" icon="send-outline" loading={busy} onPress={send} />
+      <Stars value={rating} onChange={setRating} />
+      {rating ? (
+        <>
+          <Chips options={ABOUT} value={about} onChange={setAbout} />
+          <Field label={complaint || low ? 'What went wrong?' : 'Anything to tell us? (optional)'} value={comment} onChangeText={setComment} multiline />
+          {low ? (
+            <Text muted>Sorry it wasn’t good. The station owner gets this as a complaint and will call you.</Text>
+          ) : (
+            <Toggle label="This is a complaint" body="The station owner will call you" value={complaint} onChange={setComplaint} />
+          )}
+          {error ? <Notice tone="danger" text={error} /> : null}
+          <Button title="Send" loading={busy} onPress={send} />
+        </>
+      ) : null}
     </Card>
   );
 }

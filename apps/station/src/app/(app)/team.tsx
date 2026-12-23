@@ -1,5 +1,5 @@
 import { STAFF_LABEL, prettyPhone, refreshAll, supabase, toE164, useAuth, useQuery, type Profile, type StaffLevel, goBack } from '@yellobox/core';
-import { Button, Card, Chips, Field, Notice, Pill, Screen, Text, space } from '@yellobox/ui';
+import { Button, Card, Empty, Field, Group as Sheet, LoadError, Notice, Pill, Row, Screen, Section, Segmented, Skeleton, space, type Message } from '@yellobox/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -18,17 +18,17 @@ export type Group = 'partners' | 'station' | 'admins';
 const GROUPS: Record<Group, { title: string; intro: string; kinds: Kind[]; ownerOnly?: boolean }> = {
   partners: {
     title: 'Partners',
-    intro: 'Pickup and delivery partners. They use the YelloBox Partner app.',
+    intro: 'Pickup and delivery partners. They use the Partner app.',
     kinds: ['partner'],
   },
   station: {
     title: 'Station masters',
-    intro: 'Station masters receive crates, wash and pack. Customers see the name and mobile number of their order’s station master while it is at the station, so add each station master’s number.',
+    intro: 'They receive crates, wash and pack. Customers can call the station master looking after their order, so add everyone’s number.',
     kinds: ['counter'],
   },
   admins: {
     title: 'Owners and admins',
-    intro: 'Owners and admins control the station: partners, station masters, holidays and reports. Only owners change prices and add owners or admins.',
+    intro: 'They run the station. Only owners change prices and add owners or admins.',
     kinds: ['owner', 'manager'],
     ownerOnly: true,
   },
@@ -52,7 +52,7 @@ export default function Team() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [kind, setKind] = useState<Kind>(cfg.kinds[0]);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
   const [phoneFor, setPhoneFor] = useState<string | null>(null);
   const [phone, setPhone] = useState('');
@@ -101,71 +101,68 @@ export default function Team() {
   }
 
   return (
-    <Screen onRefresh={refreshAll}>
-      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
-      <Text variant="title">{cfg.title}</Text>
-      <Text muted>{cfg.intro}</Text>
-      {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}
+    <Screen title={cfg.title} subtitle={cfg.intro} onBack={() => goBack()} onRefresh={refreshAll} message={msg} onMessageClose={() => setMsg(null)}>
+      {team.error ? <LoadError text={team.error} onRetry={team.refresh} /> : null}
+      {team.loading && !team.data ? <Skeleton /> : null}
+      {!team.loading && !team.error && !members.length ? <Empty title="No one yet" body={canAdd ? 'Add the first person below.' : undefined} /> : null}
+      <Sheet>
+        {members.map((p) => (
+          <View key={p.id} style={{ opacity: p.active ? 1 : 0.6 }}>
+            <Row
+              title={p.full_name ?? p.email ?? prettyPhone(p.phone)}
+              aside={!p.active ? <Pill label="Switched off" tone="danger" /> : cfg.kinds.length > 1 ? <Pill label={kindLabel(memberKind(p))} /> : p.id === profile?.id ? <Pill label="You" /> : undefined}
+              subtitle={[p.phone ? prettyPhone(p.phone) : 'No mobile number yet', p.email].filter(Boolean).join('\n')}
+              below={
+                phoneFor === p.id ? (
+                  <View style={{ gap: space.sm, marginTop: space.md }}>
+                    <Field label="Mobile number" keyboardType="number-pad" maxLength={16} value={phone} onChangeText={setPhone} placeholder="Type 10 digits" />
+                    <View style={{ flexDirection: 'row', gap: space.sm }}>
+                      <Button title="Save number" small onPress={() => savePhone(p)} />
+                      <Button title="Cancel" kind="quiet" small onPress={() => setPhoneFor(null)} />
+                    </View>
+                  </View>
+                ) : canChange(p) ? (
+                  <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap', marginTop: space.sm }}>
+                    <Button
+                      title={p.phone ? 'Change number' : 'Add number'}
+                      kind="secondary"
+                      small
+                      onPress={() => {
+                        setPhoneFor(p.id);
+                        setPhone(p.phone ? prettyPhone(p.phone) : '');
+                      }}
+                    />
+                    {p.id !== profile?.id ? <Button title={p.active ? 'Switch off' : 'Switch on'} kind="secondary" small onPress={() => toggle(p)} /> : null}
+                  </View>
+                ) : undefined
+              }
+            />
+          </View>
+        ))}
+      </Sheet>
+
+      {waiting.length ? (
+        <Section title="Waiting to sign in" note="Added here, but they haven’t opened the app yet.">
+          <Sheet>
+            {waiting.map((i) => (
+              <Row key={i.id} title={i.full_name || 'No name'} subtitle={i.email ?? prettyPhone(i.phone)} aside={cfg.kinds.length > 1 ? <Pill label={kindLabel(memberKind(i))} /> : undefined} />
+            ))}
+          </Sheet>
+        </Section>
+      ) : null}
 
       {canAdd ? (
-        <Card>
-          <Text variant="heading">{`Add ${cfg.kinds.length > 1 ? 'someone' : kindLabel(cfg.kinds[0]).toLowerCase()}`}</Text>
-          <Field label="Name" value={name} onChangeText={setName} />
-          <Field label="Gmail address" keyboardType="email-address" autoCapitalize="none" autoComplete="email" value={email} onChangeText={setEmail} placeholder="name@gmail.com" hint="They sign in with this Google account." />
-          {cfg.kinds.length > 1 ? <Chips options={cfg.kinds.map((k) => ({ key: k, label: kindLabel(k) }))} value={kind} onChange={setKind} /> : null}
-          <Button title="Add" icon="person-add-outline" loading={busy} onPress={add} />
-        </Card>
+        <Section title={`Add ${cfg.kinds.length > 1 ? 'someone' : `a ${kindLabel(cfg.kinds[0]).toLowerCase()}`}`}>
+          <Card>
+            <Field label="Name" value={name} onChangeText={setName} />
+            <Field label="Gmail address" keyboardType="email-address" autoCapitalize="none" autoComplete="email" value={email} onChangeText={setEmail} placeholder="name@gmail.com" hint="They sign in with this Google account." />
+            {cfg.kinds.length > 1 ? <Segmented options={cfg.kinds.map((k) => ({ key: k, label: kindLabel(k) }))} value={kind} onChange={setKind} /> : null}
+            <Button title="Add" loading={busy} onPress={add} />
+          </Card>
+        </Section>
       ) : (
         <Notice text="Only an owner can add or switch off owners and admins." />
       )}
-
-      {waiting.length ? (
-        <Card>
-          <Text variant="heading">Waiting to sign in</Text>
-          {waiting.map((i) => (
-            <View key={i.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
-              <Text style={{ flex: 1 }}>{`${i.full_name ?? ''} · ${i.email ?? prettyPhone(i.phone)}`}</Text>
-              <Pill label={kindLabel(memberKind(i))} />
-            </View>
-          ))}
-        </Card>
-      ) : null}
-
-      <Card>
-        <Text variant="heading">{cfg.title}</Text>
-        {!team.loading && !members.length ? <Text muted>No one yet.</Text> : null}
-        {members.map((p) => (
-          <View key={p.id} style={{ gap: space.xs, opacity: p.active ? 1 : 0.55 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
-              <Text variant="strong" style={{ flex: 1 }}>{p.full_name ?? p.email ?? prettyPhone(p.phone)}</Text>
-              <Pill label={p.active ? kindLabel(memberKind(p)) : 'Switched off'} tone={p.active ? 'neutral' : 'danger'} />
-            </View>
-            <Text variant="small" muted>{[p.email, p.phone ? prettyPhone(p.phone) : 'No mobile number yet'].filter(Boolean).join(' · ')}</Text>
-            {phoneFor === p.id ? (
-              <View style={{ gap: space.sm }}>
-                <Field label="Mobile number" keyboardType="number-pad" maxLength={14} value={phone} onChangeText={setPhone} placeholder="Type 10 digits" />
-                <View style={{ flexDirection: 'row', gap: space.sm }}>
-                  <Button title="Save number" small onPress={() => savePhone(p)} />
-                  <Button title="Cancel" kind="secondary" small onPress={() => setPhoneFor(null)} />
-                </View>
-              </View>
-            ) : canChange(p) ? (
-              <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
-                <Button
-                  title={p.phone ? 'Change number' : 'Add number'}
-                  kind="secondary"
-                  small
-                  onPress={() => {
-                    setPhoneFor(p.id);
-                    setPhone(p.phone ? prettyPhone(p.phone) : '');
-                  }}
-                />
-                {p.id !== profile?.id ? <Button title={p.active ? 'Switch off' : 'Switch on'} kind="secondary" small onPress={() => toggle(p)} /> : null}
-              </View>
-            ) : null}
-          </View>
-        ))}
-      </Card>
     </Screen>
   );
 }

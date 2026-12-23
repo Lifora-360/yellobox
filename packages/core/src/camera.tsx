@@ -3,12 +3,27 @@
  * (not the package index) so the customer app doesn't need expo-camera.
  * Nothing here opens the photo gallery: evidence must be taken on the spot.
  */
-import { Button, Card, Field, Text, space } from '@yellobox/ui';
+import { Button, Card, Field, Text, brand, radius, space } from '@yellobox/ui';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 
 import { cleanSeal } from './flow';
+
+/** Four corners that show where to hold the seal. */
+function Corners() {
+  const c = { position: 'absolute', width: 44, height: 44, borderColor: brand.crate } as const;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 200, height: 200 }}>
+        <View style={[c, { top: 0, left: 0, borderTopWidth: 5, borderLeftWidth: 5, borderTopLeftRadius: 16 }]} />
+        <View style={[c, { top: 0, right: 0, borderTopWidth: 5, borderRightWidth: 5, borderTopRightRadius: 16 }]} />
+        <View style={[c, { bottom: 0, left: 0, borderBottomWidth: 5, borderLeftWidth: 5, borderBottomLeftRadius: 16 }]} />
+        <View style={[c, { bottom: 0, right: 0, borderBottomWidth: 5, borderRightWidth: 5, borderBottomRightRadius: 16 }]} />
+      </View>
+    </View>
+  );
+}
 
 function NeedCamera({ request }: { request: () => void }) {
   return (
@@ -36,12 +51,9 @@ export function SealScanner({ onScan, onCancel, hint }: { onScan: (code: string)
   const typing = (
     <Card>
       <Text variant="heading">Or type the seal number</Text>
-      <Text variant="small" muted>It’s printed under the QR, for example TEST-001.</Text>
-      <Field label="Seal number" autoCapitalize="characters" autoCorrect={false} value={typed} onChangeText={setTyped} placeholder="TEST-001" />
-      {typed && !SEAL_RE.test(code) ? <Text variant="small" muted>Use letters, numbers and dashes, 4 to 32 long.</Text> : null}
+      <Field label="Seal number" hint="Printed under the QR code." autoCapitalize="characters" autoCorrect={false} value={typed} onChangeText={setTyped} placeholder="TEST-001" error={typed.length > 3 && !SEAL_RE.test(code) ? 'Use letters, numbers and dashes, 4 to 32 long.' : undefined} />
       <Button
         title="Use this number"
-        icon="checkmark"
         disabled={done || !SEAL_RE.test(code)}
         onPress={() => {
           setDone(true);
@@ -52,14 +64,14 @@ export function SealScanner({ onScan, onCancel, hint }: { onScan: (code: string)
   );
 
   return (
-    <View style={{ gap: space.md }}>
+    <View style={{ gap: space.lg }}>
       {!permission ? (
         <Text muted>Checking camera access…</Text>
       ) : !permission.granted ? (
         <NeedCamera request={request} />
       ) : (
         <>
-          <View style={{ height: 280, borderRadius: 24, overflow: 'hidden', backgroundColor: '#000' }}>
+          <View style={{ height: 320, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: '#000' }}>
             <CameraView
               style={{ flex: 1 }}
               facing="back"
@@ -80,12 +92,13 @@ export function SealScanner({ onScan, onCancel, hint }: { onScan: (code: string)
                     }
               }
             />
+            <Corners />
           </View>
           <Text muted style={{ textAlign: 'center' }}>{note ?? hint ?? 'Point the camera at the QR code on the seal.'}</Text>
         </>
       )}
       {typing}
-      {onCancel ? <Button title="Cancel" kind="secondary" onPress={onCancel} /> : null}
+      {onCancel ? <Button title="Cancel" kind="quiet" onPress={onCancel} /> : null}
     </View>
   );
 }
@@ -95,11 +108,12 @@ export function EvidenceCamera({ onTaken, onCancel, hint }: { onTaken: (uri: str
   const [permission, request] = useCameraPermissions();
   const cam = useRef<CameraView>(null);
   const [busy, setBusy] = useState(false);
+  const { height } = useWindowDimensions();
   if (!permission) return <Text muted>Checking camera access…</Text>;
   if (!permission.granted) return <NeedCamera request={request} />;
   return (
     <View style={{ gap: space.md }}>
-      <View style={{ height: 380, borderRadius: 24, overflow: 'hidden', backgroundColor: '#000' }}>
+      <View style={{ height: Math.round(height * 0.56), borderRadius: radius.xl, overflow: 'hidden', backgroundColor: '#000' }}>
         <CameraView ref={cam} style={{ flex: 1 }} facing="back" />
       </View>
       {hint ? <Text muted style={{ textAlign: 'center' }}>{hint}</Text> : null}
@@ -117,7 +131,7 @@ export function EvidenceCamera({ onTaken, onCancel, hint }: { onTaken: (uri: str
           }
         }}
       />
-      {onCancel ? <Button title="Cancel" kind="secondary" onPress={onCancel} /> : null}
+      {onCancel ? <Button title="Cancel" kind="quiet" onPress={onCancel} /> : null}
     </View>
   );
 }

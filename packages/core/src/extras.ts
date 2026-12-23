@@ -70,6 +70,10 @@ export function useLocationsLive(onChange: () => void) {
 
 export const mapsLink = (lat: number, lng: number) => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
+/** Opens turn-by-turn directions to an address, near Chennai unless the address says otherwise. */
+export const directionsLink = (address: string) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(/chennai/i.test(address) ? address : `${address}, Chennai`)}`;
+
 /** "just now", "4 min ago", "2 h ago" */
 export function ago(iso: string) {
   const min = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);

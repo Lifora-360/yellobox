@@ -38,8 +38,8 @@ export const STAGE_LABEL: Record<Stage, string> = {
   pickup_assigned: 'Pickup assigned',
   collected: 'Collected and sealed',
   at_station: 'At the station',
-  cleaning: 'Cleaning',
-  cleaned: 'Cleaned',
+  cleaning: 'Washing',
+  cleaned: 'Clean',
   out_for_delivery: 'Out for delivery',
   delivered: 'Delivered',
   cancelled: 'Cancelled',
@@ -47,11 +47,11 @@ export const STAGE_LABEL: Record<Stage, string> = {
 
 /** The six steps a customer sees, and which stages fall into each. */
 export const CUSTOMER_STEPS: { label: string; detail: string; stages: Stage[] }[] = [
-  { label: 'Requested', detail: 'We have your request', stages: ['requested', 'pickup_assigned'] },
+  { label: 'Booked', detail: 'A partner will come at your pickup time', stages: ['requested', 'pickup_assigned'] },
   { label: 'Picked up', detail: 'Counted, weighed and sealed at your door', stages: ['collected'] },
   { label: 'At the station', detail: 'Seal checked on arrival', stages: ['at_station'] },
-  { label: 'Cleaning', detail: 'Washed, scrubbed and sanitised', stages: ['cleaning', 'cleaned'] },
-  { label: 'On the way', detail: 'Packed in a fresh sealed crate', stages: ['out_for_delivery'] },
+  { label: 'Washing', detail: 'Scrubbed, washed and sanitised', stages: ['cleaning', 'cleaned'] },
+  { label: 'On the way', detail: 'Packed in a fresh crate with a new seal', stages: ['out_for_delivery'] },
   { label: 'Delivered', detail: 'Seal checked at your door', stages: ['delivered'] },
 ];
 

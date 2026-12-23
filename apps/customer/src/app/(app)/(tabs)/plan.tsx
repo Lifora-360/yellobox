@@ -1,75 +1,77 @@
-import { buyPlanOnline, dayLabel, fetchMySubscriptions, fetchPlans, inr, useAuth, useQuery, type Plan, refreshAll } from '@yellobox/core';
-import { Button, Card, Empty, Notice, Pill, Screen, Text, space } from '@yellobox/ui';
-import { useEffect, useState } from 'react';
-import { AppState, Linking, View } from 'react-native';
+import { buyPlanOnline, dayLabel, inr, refreshAll } from '@yellobox/core';
+import { Button, Choice, Empty, LoadError, Notice, Screen, Section, Skeleton, Text, type Message } from '@yellobox/ui';
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Linking } from 'react-native';
+
+import { PlanUsage, usePlan } from '../../../plan';
 
 export default function Plans() {
-  const { profile } = useAuth();
-  const plans = useQuery(fetchPlans, []);
-  const subs = useQuery(fetchMySubscriptions, []);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const p = usePlan();
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<Message | null>(null);
 
   // Coming back from the payment page: look for the new plan.
+  const reload = useRef(p.refresh);
+  reload.current = p.refresh;
   useEffect(() => {
     const s = AppState.addEventListener('change', (st) => {
-      if (st === 'active') subs.refresh();
+      if (st === 'active') reload.current();
     });
     return () => s.remove();
-  }, [subs.refresh]);
+  }, []);
 
-  const names = new Map((plans.data ?? []).map((p) => [p.code, p.name]));
-  const current = subs.data ?? [];
-  const guest = profile?.role === 'guest';
+  const pick = p.plans.find((x) => x.code === (chosen ?? p.sub?.plan_code)) ?? null;
+  const names = new Map(p.plans.map((x) => [x.code, x.name]));
 
-  async function buy(p: Plan) {
-    setBusy(p.code);
+  async function buy() {
+    if (!pick) return;
+    setBusy(true);
     setMsg(null);
-    const r = await buyPlanOnline(p.code);
-    setBusy(null);
+    const r = await buyPlanOnline(pick.code);
+    setBusy(false);
     if (r.ok && r.url) {
       setMsg({ ok: true, text: 'Finish the payment on the Razorpay page. Your plan shows here as soon as it’s paid.' });
       Linking.openURL(r.url);
-    } else {
-      setMsg({ ok: false, text: r.message });
-    }
+    } else setMsg({ ok: false, text: r.message });
   }
 
+  const footer = p.guest ? (
+    <Button title="Sign in to get a plan" onPress={() => router.push('/me')} />
+  ) : pick ? (
+    <Button title={`${p.sub ? 'Add 30 days' : 'Buy'}: ${pick.name}, ${inr(pick.price_inr)}`} loading={busy} onPress={buy} />
+  ) : p.plans.length ? (
+    <Button title="Choose a plan" disabled />
+  ) : null;
+
   return (
-    <Screen onRefresh={refreshAll}>
-      <Text variant="title">Plans</Text>
-      {msg ? <Notice tone={msg.ok ? 'info' : 'danger'} text={msg.text} /> : null}
+    <Screen title={p.plan ? 'Your plan' : 'Plans'} subtitle={p.plan ? undefined : 'A pickup every day for 30 days, for one price.'} onRefresh={refreshAll} footer={footer} message={msg} onMessageClose={() => setMsg(null)}>
+      <PlanUsage p={p} />
+      {p.next ? <Notice tone="success" text={`${names.get(p.next.plan_code) ?? 'Your next plan'} is paid. It runs ${dayLabel(p.next.starts_on)} to ${dayLabel(p.next.ends_on)}.`} /> : null}
+      {p.guest ? <Notice text="Plans need an account. Sign in with Google to get one." /> : null}
+      {p.error ? <LoadError text={p.error} onRetry={p.refresh} /> : null}
+      {!p.ready && !p.error ? <Skeleton rows={4} height={92} /> : null}
+      {p.ready && !p.plans.length ? <Empty title="No plans yet" body="Pay by weight for now. Plans show here when the station adds them." /> : null}
 
-      {current.length ? (
-        <Card>
-          <Text variant="heading">Your plan</Text>
-          {current.map((s) => (
-            <View key={s.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
-              <Text style={{ flex: 1 }}>{`${names.get(s.plan_code) ?? s.plan_code}: ${dayLabel(s.starts_on)} to ${dayLabel(s.ends_on)}`}</Text>
-              <Pill label={s.starts_on > new Date().toISOString().slice(0, 10) ? 'Next' : s.status === 'paused' ? 'Paused' : 'Active'} tone="success" />
-            </View>
+      {p.plans.length ? (
+        <Section title={p.plan ? 'Add another 30 days' : undefined} note={p.plan ? 'The new days start when your current plan ends.' : undefined}>
+          {p.plans.map((x) => (
+            <Choice
+              key={x.code}
+              title={x.name}
+              body={`${x.people}, up to ${x.kg_per_day} kg a day`}
+              right={inr(x.price_inr)}
+              on={pick?.code === x.code}
+              onPress={() => setChosen(x.code)}>
+              {pick?.code === x.code ? (
+                <Text style={{ paddingLeft: 36 }}>{`${x.perk}. ${x.pickups_per_day} pickup${x.pickups_per_day > 1 ? 's' : ''} a day, about ${inr(x.price_inr / 30)} a day.`}</Text>
+              ) : null}
+            </Choice>
           ))}
-        </Card>
+          <Text variant="small" muted>You can also pay at the station by cash or UPI, and the staff start your plan.</Text>
+        </Section>
       ) : null}
-
-      <Text muted>30 days of pickups. Buying again adds 30 days after your current plan ends.</Text>
-      {guest ? <Notice text="Sign out and sign in with Google (Me tab) to buy a plan." /> : null}
-      {plans.error ? <Text muted>{plans.error}</Text> : null}
-      {!plans.loading && !plans.data?.length ? <Empty icon="pricetag-outline" title="No plans yet" /> : null}
-      {(plans.data ?? []).map((p) => (
-        <Card key={p.code}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
-            <View style={{ flex: 1 }}>
-              <Text variant="heading">{p.name}</Text>
-              <Text variant="small" muted>{`${p.people} · ${p.kg_per_day} kg a day · ${p.pickups_per_day} pickup${p.pickups_per_day > 1 ? 's' : ''} a day`}</Text>
-            </View>
-            <Text variant="title">{inr(p.price_inr)}</Text>
-          </View>
-          <Text>{p.perk}</Text>
-          {!guest ? <Button title={current.length ? 'Add 30 days' : 'Buy this plan'} small loading={busy === p.code} disabled={!!busy} onPress={() => buy(p)} /> : null}
-        </Card>
-      ))}
-      <Text variant="small" muted>You can also pay at the station by cash or UPI, and the staff will start your plan.</Text>
     </Screen>
   );
 }

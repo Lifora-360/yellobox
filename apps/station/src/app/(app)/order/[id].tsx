@@ -1,47 +1,58 @@
 import {
-  Line,
+  OrderTags,
   PhotoStrip,
   SERVICES,
-  SLOTS,
   STAGE_LABEL,
   assignPartner,
   claimStationMaster,
-  fetchOrderFeedback,
-  prettyPhone,
-  resolveFeedback,
-  supabase,
   clearFlag,
+  clockLabel,
   dayLabel,
+  dialable,
   fetchDamage,
   fetchOrder,
   fetchOrderEvents,
+  fetchOrderFeedback,
   fetchOrderItems,
   fetchPartners,
   fetchPhotos,
+  goBack,
+  inSentence,
+  isoDay,
   pickupWhen,
-  stageTone,
+  prettyPhone,
+  refreshAll,
+  reportDamage,
+  resolveFeedback,
   stationAdvance,
   stationDispatch,
   stationHandBack,
-  reportDamage,
   stationReceive,
+  supabase,
   uploadEvidence,
   useAuth,
   useOrdersLive,
   useQuery,
+  vesselsFor,
   type FlowResult,
   type PhotoKind,
-  goBack, refreshAll
+  type Stage,
 } from '@yellobox/core';
 import { EvidenceCamera, SealScanner } from '@yellobox/core/src/camera';
-import { Button, Card, Chips, Field, Notice, Pill, Screen, Text, space } from '@yellobox/ui';
-import { useLocalSearchParams } from 'expo-router';
+import { Button, Card, Chips, Crate, Empty, Field, Group, IconButton, Line, Notice, Pill, Rating, Row, Screen, Section, Skeleton, SlideToConfirm, Text, brand, space, type Message } from '@yellobox/ui';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 type Mode = { kind: 'view' } | { kind: 'receive' } | { kind: 'dispatch' } | { kind: 'handback' } | { kind: 'damage' } | { kind: 'photo'; photoKind: PhotoKind };
 
+const NOBODY = '00000000-0000-0000-0000-000000000000';
+const PHOTO_TITLE: Partial<Record<PhotoKind, string>> = { arrival: 'Photo on opening', walk_in: 'Photo of the items', cleaned: 'Photo of clean items' };
+const HERE: Stage[] = ['at_station', 'cleaning', 'cleaned', 'out_for_delivery'];
+const BEFORE: Stage[] = ['requested', 'pickup_assigned', 'collected'];
+
 export default function StationOrder() {
+
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile } = useAuth();
   const order = useQuery(() => fetchOrder(id), [id]);
@@ -52,12 +63,17 @@ export default function StationOrder() {
   const partners = useQuery(fetchPartners, []);
   const smId = order.data?.station_master_id ?? null;
   const master = useQuery(
-    () => supabase.from('profiles').select('id, full_name, phone, staff_level').eq('id', smId ?? '00000000-0000-0000-0000-000000000000').maybeSingle<{ id: string; full_name: string | null; phone: string | null; staff_level: 'owner' | 'manager' | 'counter' | null }>(),
+    () => supabase.from('profiles').select('id, full_name, phone, staff_level').eq('id', smId ?? NOBODY).maybeSingle<{ id: string; full_name: string | null; phone: string | null; staff_level: 'owner' | 'manager' | 'counter' | null }>(),
     [smId],
+  );
+  const customerId = order.data?.customer_id ?? null;
+  const customer = useQuery(
+    () => supabase.from('profiles').select('full_name, phone').eq('id', customerId ?? NOBODY).maybeSingle<{ full_name: string | null; phone: string | null }>(),
+    [customerId],
   );
   const feedback = useQuery(() => fetchOrderFeedback(id), [id]);
   const [mode, setMode] = useState<Mode>({ kind: 'view' });
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
   const [weight, setWeight] = useState('');
   const [dItem, setDItem] = useState('');
@@ -75,9 +91,8 @@ export default function StationOrder() {
   const o = order.data;
   if (!o) {
     return (
-      <Screen onRefresh={refreshAll}>
-        <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
-        <Text muted>{order.loading ? 'Loading…' : 'Order not found.'}</Text>
+      <Screen onBack={() => goBack()} onRefresh={refreshAll}>
+        {order.loading ? <Skeleton rows={3} height={150} /> : <Empty title="Order not found" body="Go back and pick it from the list again." />}
       </Screen>
     );
   }
@@ -98,9 +113,9 @@ export default function StationOrder() {
   if (mode.kind === 'receive' || mode.kind === 'dispatch' || mode.kind === 'handback') {
     const receiving = mode.kind === 'receive';
     return (
-      <Screen>
-        <Text variant="title">{receiving ? 'Check the pickup seal' : mode.kind === 'handback' ? 'Seal and hand back' : 'Seal the clean crate'}</Text>
-        <Text muted>{receiving ? `Scan the seal on the crate. It should be ${o.pickup_seal}.` : 'Fix a new seal on the packed crate and scan it.'}</Text>
+      <Screen
+        title={receiving ? 'Check the pickup seal' : mode.kind === 'handback' ? 'Seal and hand back' : 'Seal the clean crate'}
+        subtitle={receiving ? `Scan the seal on the crate. It should be ${o.pickup_seal}.` : 'Fix a new seal on the packed crate and scan it.'}>
         <SealScanner
           onCancel={() => setMode({ kind: 'view' })}
           onScan={(code) =>
@@ -114,8 +129,7 @@ export default function StationOrder() {
 
   if (mode.kind === 'damage') {
     return (
-      <Screen>
-        <Text variant="title">Record existing damage</Text>
+      <Screen title="Record damage" subtitle="Before washing, so the customer knows it was already there.">
         <Field label="Which item" value={dItem} onChangeText={setDItem} placeholder="Kadai" />
         <Field label="What’s wrong" value={dNote} onChangeText={setDNote} placeholder="Handle loose, dent on rim" />
         {dItem.trim() && dNote.trim() ? (
@@ -138,7 +152,7 @@ export default function StationOrder() {
         ) : (
           <>
             <Text muted>Fill in both boxes, then the camera opens.</Text>
-            <Button title="Cancel" kind="secondary" onPress={() => setMode({ kind: 'view' })} />
+            <Button title="Cancel" kind="quiet" onPress={() => setMode({ kind: 'view' })} />
           </>
         )}
         {busy ? <Text muted>Uploading…</Text> : null}
@@ -148,8 +162,7 @@ export default function StationOrder() {
 
   if (mode.kind === 'photo') {
     return (
-      <Screen>
-        <Text variant="title">Evidence photo</Text>
+      <Screen title={PHOTO_TITLE[mode.photoKind] ?? 'Take a photo'}>
         <EvidenceCamera
           onCancel={() => setMode({ kind: 'view' })}
           onTaken={async (uri) => {
@@ -169,164 +182,187 @@ export default function StationOrder() {
   const photoButton = (kind: PhotoKind, title: string) => (
     <Button title={title} icon="camera-outline" kind="secondary" small onPress={() => setMode({ kind: 'photo', photoKind: kind })} />
   );
+  const mine = !!master.data && master.data.id === profile?.id;
+  const done = o.stage === 'delivered' || o.stage === 'cancelled';
+  const inHouse = o.stage === 'at_station' || o.stage === 'cleaning' || o.stage === 'cleaned';
+  const sealed = o.stage === 'collected' || o.stage === 'out_for_delivery';
+  const name = customer.data?.full_name?.trim() || 'Customer';
+  const phone = customer.data?.phone;
+
+  /** Partners to choose from. A tap gives them the job straight away. */
+  const choosePartner = (leg: 'pickup' | 'delivery') =>
+    partnerOptions.length ? (
+      <Chips options={partnerOptions} value={leg === 'pickup' ? o.pickup_partner_id : o.delivery_partner_id} onChange={(pid) => run(assignPartner(o.id, pid, leg))} />
+    ) : (
+      <Text muted>No partners yet. Add them from More, Partners.</Text>
+    );
+
+  // The one thing that moves this order on. The two washing steps tell the customer, so they need a slide.
+  const footer =
+    o.stage === 'collected' ? (
+      <Button title="Scan seal to receive" icon="qr-code" onPress={() => setMode({ kind: 'receive' })} />
+    ) : o.stage === 'at_station' ? (
+      <SlideToConfirm key="wash" title="Slide to start washing" icon="water" loading={busy} onConfirm={() => run(stationAdvance(o.id, 'cleaning'))} />
+    ) : o.stage === 'cleaning' ? (
+      <SlideToConfirm key="clean" title="Slide to mark as clean" icon="sparkles" loading={busy} onConfirm={() => run(stationAdvance(o.id, 'cleaned'))} />
+    ) : o.stage === 'cleaned' && o.walk_in ? (
+      <Button title="Seal and hand back" icon="qr-code" onPress={() => setMode({ kind: 'handback' })} />
+    ) : o.stage === 'cleaned' ? (
+      <Button title={o.delivery_partner_id ? 'Pack, seal and send out' : 'Choose a delivery partner'} icon={o.delivery_partner_id ? 'qr-code' : undefined} disabled={!o.delivery_partner_id} onPress={() => setMode({ kind: 'dispatch' })} />
+    ) : undefined;
 
   return (
-    <Screen onRefresh={refreshAll}>
-      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
-      <View style={{ gap: space.xs }}>
-        <Text variant="title">{o.code}</Text>
-        <Text muted>{`${SERVICES[o.service].name} · ${o.walk_in ? 'Walk-in' : pickupWhen(o)}${o.speed === 'express' ? ' · Express' : ''}`}</Text>
-        <Pill label={STAGE_LABEL[o.stage]} tone={stageTone(o.stage)} />
-      </View>
-      {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}
-      {o.flag ? (
-        <Card>
-          <Notice tone="danger" text={o.flag} />
-          {isManager ? <Button title="Mark as dealt with" kind="secondary" small onPress={() => run(clearFlag(o.id))} /> : null}
-        </Card>
-      ) : null}
+    <Screen onBack={() => goBack()} onRefresh={refreshAll} footer={footer} message={msg} onMessageClose={() => setMsg(null)}>
+      <Crate
+        vessels={sealed || done ? [] : vesselsFor(o.service, items.data)}
+        clean={o.stage === 'cleaned'}
+        sealed={sealed || o.stage === 'delivered'}
+        seal={o.stage === 'collected' ? o.pickup_seal : o.stage === 'out_for_delivery' ? o.delivery_seal : null}>
+        <View style={{ gap: 4 }}>
+          <Text variant="strong" color={brand.ink}>{o.code}</Text>
+          <Text variant="title" color={brand.ink}>{STAGE_LABEL[o.stage]}</Text>
+          <Text color={brand.ink}>{`${SERVICES[o.service].name}, ${o.walk_in ? 'walk-in' : `pickup ${inSentence(pickupWhen(o))}`}`}</Text>
+          <OrderTags order={{ ...o, flag: null }} team />
+        </View>
+      </Crate>
 
-      {['at_station', 'cleaning', 'cleaned', 'out_for_delivery'].includes(o.stage) || o.station_master_id ? (
-        <Card>
-          <Text variant="heading">Station master</Text>
-          {master.data ? (
-            <Line label={master.data.id === profile?.id ? 'You' : (master.data.full_name ?? 'Staff')} value={master.data.phone ? prettyPhone(master.data.phone) : 'No mobile number yet'} />
-          ) : (
-            <Text muted>Not set yet. Whoever receives the crate becomes the station master.</Text>
-          )}
-          {['at_station', 'cleaning', 'cleaned', 'out_for_delivery'].includes(o.stage) ? (
-            <Text variant="small" muted>The customer sees this name and number until the order is delivered, so they can call about it.</Text>
-          ) : null}
-          {o.station_master_id !== profile?.id && o.stage !== 'delivered' && o.stage !== 'cancelled' ? (
-            <Button title="I’m handling this order" icon="hand-left-outline" kind="secondary" small loading={busy} onPress={() => run(claimStationMaster(o.id))} />
-          ) : null}
-          {master.data && master.data.id === profile?.id && !master.data.phone ? (
-            <Notice tone="danger" text="Add your mobile number in More so the customer can reach you. Until then they see the station’s number." />
-          ) : null}
-        </Card>
+      {o.flag ? (
+        <Notice tone="danger" text={o.flag}>
+          {isManager ? <Button title="Mark as dealt with" kind="secondary" small onPress={() => run(clearFlag(o.id))} /> : null}
+        </Notice>
       ) : null}
 
       {feedback.data ? (
-        <Card>
-          <Text variant="heading">{feedback.data.complaint ? 'Customer complaint' : 'Customer feedback'}</Text>
-          <Line label="Rating" value={`${'★'.repeat(feedback.data.rating)}${'☆'.repeat(5 - feedback.data.rating)}`} />
-          {feedback.data.about !== 'overall' ? <Line label="About" value={feedback.data.about === 'station' ? 'Washing at the station' : feedback.data.about === 'pickup' ? 'Pickup' : 'Delivery'} /> : null}
-          {feedback.data.comment ? <Text>{feedback.data.comment}</Text> : null}
-          {feedback.data.complaint ? (
-            feedback.data.resolved_at ? (
-              <Pill label="Dealt with" tone="success" />
-            ) : isManager ? (
-              <Button title="Mark complaint as dealt with" kind="secondary" small onPress={async () => { const r = await resolveFeedback(feedback.data!.id); setMsg({ ok: r.ok, text: r.message }); feedback.refresh(); }} />
-            ) : (
-              <Pill label="Open" tone="danger" />
-            )
-          ) : null}
-        </Card>
+        <Section title={feedback.data.complaint ? 'Customer complaint' : 'Customer feedback'}>
+          <Card style={{ gap: space.md }}>
+            <Rating value={feedback.data.rating} size={24} />
+            {feedback.data.about !== 'overall' ? <Line label="About" value={feedback.data.about === 'station' ? 'Washing at the station' : feedback.data.about === 'pickup' ? 'Pickup' : 'Delivery'} /> : null}
+            {feedback.data.comment ? <Text>{feedback.data.comment}</Text> : null}
+            {feedback.data.complaint ? (
+              feedback.data.resolved_at ? (
+                <Pill label="Dealt with" tone="success" />
+              ) : isManager ? (
+                <Button title="Mark complaint as dealt with" kind="secondary" small onPress={async () => { const r = await resolveFeedback(feedback.data!.id); setMsg({ ok: r.ok, text: r.message }); feedback.refresh(); }} />
+              ) : (
+                <Pill label="Open" tone="danger" />
+              )
+            ) : null}
+          </Card>
+        </Section>
       ) : null}
 
-      {/* Next step for this stage */}
+      {/* What this stage needs. The step that moves the order on is in the footer. */}
       {o.stage === 'requested' || o.stage === 'pickup_assigned' ? (
-        <Card>
-          <Text variant="heading">{o.stage === 'requested' ? 'Assign a pickup partner' : 'Pickup partner'}</Text>
-          {partnerOptions.length ? (
-            <Chips options={partnerOptions} value={o.pickup_partner_id} onChange={(pid) => run(assignPartner(o.id, pid, 'pickup'))} />
-          ) : (
-            <Text muted>No partners yet. Add them from More → Partners.</Text>
-          )}
-        </Card>
+        <Section title={o.stage === 'requested' ? 'Assign a pickup partner' : 'Pickup partner'} note={o.stage === 'requested' ? 'They see the job as soon as you tap their name.' : 'Tap another name to change it.'}>
+          {choosePartner('pickup')}
+        </Section>
       ) : null}
 
       {o.stage === 'collected' ? (
-        <Card>
-          <Text variant="heading">Receive the crate</Text>
-          <Line label="Brought by" value={partnerName(o.pickup_partner_id)} />
-          <Line label="Expected seal" value={o.pickup_seal ?? ''} />
-          <Field label="Weight at station (kg, optional)" keyboardType="decimal-pad" value={weight} onChangeText={setWeight} placeholder={o.weight_kg ? String(o.weight_kg) : ''} />
-          <Button title="Scan seal to receive" icon="qr-code-outline" onPress={() => setMode({ kind: 'receive' })} />
-        </Card>
+        <Section title="Receive the crate">
+          <Card>
+            <Line label="Brought by" value={partnerName(o.pickup_partner_id)} />
+            <Line label="Expected seal" value={o.pickup_seal ?? ''} />
+            <Field label="Weight at the station (optional)" unit="kg" keyboardType="decimal-pad" value={weight} onChangeText={setWeight} placeholder={o.weight_kg ? String(o.weight_kg) : ''} />
+          </Card>
+        </Section>
       ) : null}
 
       {o.stage === 'at_station' ? (
-        <Card>
-          <Text variant="heading">{o.walk_in ? 'Check in with the customer' : 'Opened and checked'}</Text>
-          {o.walk_in ? <Text variant="small" muted>Count the items with the customer, photograph them, and note any damage before washing.</Text> : null}
-          {photoButton(o.walk_in ? 'walk_in' : 'arrival', o.walk_in ? 'Photo of the items' : 'Photo on opening')}
-          <Button title="Record damage" icon="alert-circle-outline" kind="secondary" small onPress={() => setMode({ kind: 'damage' })} />
-          <Button title="Start washing" icon="water-outline" loading={busy} onPress={() => run(stationAdvance(o.id, 'cleaning'))} />
-        </Card>
+        <Section
+          title={o.walk_in ? 'Check in with the customer' : 'Opened and checked'}
+          note={o.walk_in ? 'Count the items with the customer, photograph them, and note any damage before washing.' : 'Photograph what’s inside and note any damage before washing.'}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            {photoButton(o.walk_in ? 'walk_in' : 'arrival', o.walk_in ? 'Photo of the items' : 'Photo on opening')}
+            <Button title="Record damage" icon="alert-circle-outline" kind="secondary" small onPress={() => setMode({ kind: 'damage' })} />
+          </View>
+        </Section>
       ) : null}
 
-      {o.stage === 'cleaning' ? (
-        <Card>
-          <Text variant="heading">Washing</Text>
-          <Button title="Mark as clean" icon="sparkles-outline" loading={busy} onPress={() => run(stationAdvance(o.id, 'cleaned'))} />
-        </Card>
-      ) : null}
-
-      {o.walk_in && o.stage === 'cleaned' ? (
-        <Card>
-          <Text variant="heading">Hand back at the counter</Text>
+      {o.stage === 'cleaned' ? (
+        <Section title={o.walk_in ? 'Hand back at the counter' : 'Before you seal it'} note="A photo of the clean items protects you if something is questioned later.">
           {photoButton('cleaned', 'Photo of clean items')}
-          <Button title="Seal and hand back" icon="qr-code-outline" onPress={() => setMode({ kind: 'handback' })} />
-        </Card>
+        </Section>
       ) : null}
 
-      {!o.walk_in && (o.stage === 'at_station' || o.stage === 'cleaning' || o.stage === 'cleaned') ? (
-        <Card>
-          <Text variant="heading">Delivery partner</Text>
-          {partnerOptions.length ? (
-            <Chips options={partnerOptions} value={o.delivery_partner_id} onChange={(pid) => run(assignPartner(o.id, pid, 'delivery'))} />
-          ) : (
-            <Text muted>No partners yet.</Text>
-          )}
-          {o.stage === 'cleaned' ? (
-            <>
-              {photoButton('cleaned', 'Photo of clean items')}
-              <Button title="Pack, seal and send out" icon="qr-code-outline" disabled={!o.delivery_partner_id} onPress={() => setMode({ kind: 'dispatch' })} />
-              {!o.delivery_partner_id ? <Text variant="small" muted>Choose a delivery partner first.</Text> : null}
-            </>
-          ) : null}
-        </Card>
+      {!o.walk_in && inHouse ? (
+        <Section title="Delivery partner" note={o.delivery_partner_id ? 'Tap another name to change it.' : 'You can choose now or once it’s clean.'}>
+          {choosePartner('delivery')}
+        </Section>
       ) : null}
 
       {o.stage === 'out_for_delivery' ? (
-        <Card>
-          <Text variant="heading">Out for delivery</Text>
-          <Line label="Partner" value={partnerName(o.delivery_partner_id)} />
-          <Line label="Seal" value={o.delivery_seal ?? ''} />
-        </Card>
+        <Section title="Out for delivery">
+          <Card style={{ gap: space.md }}>
+            <Line label="Partner" value={partnerName(o.delivery_partner_id)} />
+            <Line label="Seal" value={o.delivery_seal ?? ''} />
+          </Card>
+        </Section>
       ) : null}
+
+      <Section title="People">
+        <Group>
+          <Row
+            title={name}
+            subtitle={[phone ? prettyPhone(phone) : 'No mobile number', o.walk_in ? null : o.address].filter(Boolean).join('\n')}
+            right={phone ? <IconButton plain icon="call-outline" label={`Call ${name}`} onPress={() => Linking.openURL(`tel:${dialable(phone)}`)} /> : undefined}
+          />
+          {!BEFORE.includes(o.stage) || o.station_master_id ? (
+            <Row
+              title={master.data ? (mine ? 'You are the station master' : `${master.data.full_name ?? 'Staff'}, station master`) : 'No station master yet'}
+              subtitle={
+                !master.data
+                  ? 'Whoever receives the crate becomes the station master.'
+                  : mine && !master.data.phone
+                    ? 'The customer can’t call you yet. Add your mobile number.'
+                    : HERE.includes(o.stage)
+                      ? `The customer can call ${master.data.phone ? prettyPhone(master.data.phone) : 'the station'} until it’s delivered.`
+                      : master.data.phone ? prettyPhone(master.data.phone) : undefined
+              }
+              below={
+                !mine && !done ? (
+                  <View style={{ marginTop: space.sm }}>
+                    <Button title="I’m handling this order" kind="secondary" small loading={busy} onPress={() => run(claimStationMaster(o.id))} />
+                  </View>
+                ) : mine && !master.data?.phone && !done ? (
+                  <View style={{ marginTop: space.sm }}>
+                    <Button title="Add my number" kind="secondary" small onPress={() => router.push('/more')} />
+                  </View>
+                ) : undefined
+              }
+            />
+          ) : null}
+        </Group>
+      </Section>
+
+      <Section title="In the crate">
+        <Card style={{ gap: space.md }}>
+          {(items.data ?? []).map((i) => <Line key={i.id} label={i.name} value={String(i.qty)} />)}
+          <Line label="Crates" value={String(o.crates)} />
+          <Line label="Weight" value={o.weight_kg != null ? `${o.weight_kg} kg` : o.est_kg != null ? `About ${o.est_kg} kg` : 'Not weighed'} />
+          {o.speed === 'express' ? <Line label="Express fee" value={`₹${o.express_fee}`} /> : null}
+        </Card>
+      </Section>
 
       {damage.data?.length ? (
-        <Card>
-          <Text variant="heading">Existing damage</Text>
-          {damage.data.map((d) => (
-            <Line key={d.id} label={d.item} value={`${d.note ?? ''}${d.customer_approved_at ? ' · customer confirmed' : ''}`} />
-          ))}
-        </Card>
+        <Section title="Damage before washing">
+          <Group>
+            {damage.data.map((d) => (
+              <Row key={d.id} title={d.item} subtitle={d.note ?? undefined} aside={<Pill label={d.customer_approved_at ? 'Customer has seen it' : 'Not seen yet'} tone={d.customer_approved_at ? 'success' : 'neutral'} />} />
+            ))}
+          </Group>
+        </Section>
       ) : null}
 
-      <Card>
-        <Text variant="heading">Photos</Text>
+      <Section title="Photos">
         <PhotoStrip photos={photos.data ?? []} />
-      </Card>
+      </Section>
 
-      <Card>
-        <Text variant="heading">Details</Text>
-        {(items.data ?? []).map((i) => <Line key={i.id} label={i.name} value={`× ${i.qty}`} />)}
-        <Line label="Crates" value={String(o.crates)} />
-        <Line label="Weight" value={o.weight_kg != null ? `${o.weight_kg} kg` : o.est_kg != null ? `About ${o.est_kg} kg` : '—'} />
-        {o.fragile ? <Line label="Fragile" value={o.fragile_note ?? 'Yes'} /> : null}
-        <Line label="Address" value={o.address} />
-        {o.speed === 'express' ? <Line label="Express" value={`Back within the hour · ₹${o.express_fee}`} /> : null}
-      </Card>
-
-      <Card>
-        <Text variant="heading">History</Text>
-        {(events.data ?? []).map((e) => (
-          <Line key={e.id} label={STAGE_LABEL[e.stage]} value={new Date(e.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} />
-        ))}
-      </Card>
+      <Section title="History">
+        <Card style={{ gap: space.md }}>
+          {(events.data ?? []).map((e) => <Line key={e.id} label={STAGE_LABEL[e.stage]} value={`${dayLabel(isoDay(new Date(e.at)))}, ${clockLabel(e.at)}`} />)}
+        </Card>
+      </Section>
     </Screen>
   );
 }

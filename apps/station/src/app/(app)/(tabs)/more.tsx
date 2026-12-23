@@ -1,29 +1,46 @@
 import { STAFF_LABEL, prettyPhone, setMyPhone, toE164, useAuth, type StaffLevel } from '@yellobox/core';
-import { Button, Card, Field, Row, Screen, Text, useTheme, type IconName } from '@yellobox/ui';
+import { Button, Card, Field, Group, Row, Screen, Section, type IconName, type Message } from '@yellobox/ui';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 
+type Item = { icon: IconName; title: string; body: string; levels: StaffLevel[]; href: Href };
+const ALL: StaffLevel[] = ['owner', 'manager', 'counter'];
+const ADMINS: StaffLevel[] = ['owner', 'manager'];
+
 /** Each item lists the staff levels that may open it. The database enforces the same rules. */
-const ITEMS: { icon: IconName; title: string; body: string; levels: StaffLevel[]; href?: Href }[] = [
-  { icon: 'card-outline', title: 'Sell a plan', body: 'Start a customer’s plan after cash or UPI at the counter', levels: ['owner', 'manager', 'counter'], href: '/sell-plan' },
-  { icon: 'navigate-outline', title: 'Partners on the road', body: 'Where partners with a job are right now', levels: ['owner', 'manager', 'counter'], href: '/partners-live' },
-  { icon: 'calendar-outline', title: 'Holidays', body: 'Days the station is closed for bookings', levels: ['owner', 'manager'], href: '/holidays' },
-  { icon: 'bicycle-outline', title: 'Partners', body: 'Add and manage pickup and delivery partners', levels: ['owner', 'manager'], href: { pathname: '/team', params: { group: 'partners' } } },
-  { icon: 'person-outline', title: 'Station masters', body: 'Staff who receive, wash and pack, and whom customers can call', levels: ['owner', 'manager'], href: { pathname: '/team', params: { group: 'station' } } },
-  { icon: 'shield-checkmark-outline', title: 'Owners and admins', body: 'People who control the station', levels: ['owner', 'manager'], href: { pathname: '/team', params: { group: 'admins' } } },
-  { icon: 'map-outline', title: 'Service area', body: 'Areas and pincodes the station serves', levels: ['owner'], href: '/area' },
-  { icon: 'pricetags-outline', title: 'Prices, plans and GST', body: 'Per kg rates, plan prices, GST on or off', levels: ['owner'], href: '/prices' },
-  { icon: 'bar-chart-outline', title: 'Reports', body: 'Money in, customer plans, partner work and complaints', levels: ['owner', 'manager'], href: '/reports' },
+const PARTS: { title: string; items: Item[] }[] = [
+  {
+    title: 'Today',
+    items: [
+      { icon: 'card-outline', title: 'Sell a plan', body: 'After cash or UPI at the counter', levels: ALL, href: '/sell-plan' },
+      { icon: 'navigate-outline', title: 'Partners on the road', body: 'Where each partner is right now', levels: ALL, href: '/partners-live' },
+      { icon: 'bar-chart-outline', title: 'Reports', body: 'Money, plans, partner work, complaints', levels: ADMINS, href: '/reports' },
+    ],
+  },
+  {
+    title: 'People',
+    items: [
+      { icon: 'bicycle-outline', title: 'Partners', body: 'Who picks up and delivers', levels: ADMINS, href: { pathname: '/team', params: { group: 'partners' } } },
+      { icon: 'water-outline', title: 'Station masters', body: 'Who receives, washes and packs', levels: ADMINS, href: { pathname: '/team', params: { group: 'station' } } },
+      { icon: 'key-outline', title: 'Owners and admins', body: 'Who controls the station', levels: ADMINS, href: { pathname: '/team', params: { group: 'admins' } } },
+    ],
+  },
+  {
+    title: 'Station',
+    items: [
+      { icon: 'calendar-outline', title: 'Holidays', body: 'Days closed for bookings', levels: ADMINS, href: '/holidays' },
+      { icon: 'map-outline', title: 'Service area', body: 'Areas and pincodes you serve', levels: ['owner'], href: '/area' },
+      { icon: 'pricetags-outline', title: 'Prices, plans and GST', body: 'Rates, plan prices, pickup hours', levels: ['owner'], href: '/prices' },
+    ],
+  },
 ];
 
 export default function More() {
-  const t = useTheme();
   const { profile, refreshProfile, signOut } = useAuth();
   const level = profile?.staff_level ?? 'counter';
-  const mine = ITEMS.filter((i) => i.levels.includes(level));
   const [editing, setEditing] = useState(false);
   const [phone, setPhone] = useState(profile?.phone ? prettyPhone(profile.phone) : '');
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Message | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function save() {
@@ -40,32 +57,30 @@ export default function More() {
   }
 
   return (
-    <Screen>
-      <Text variant="title">More</Text>
-      <Card>
-        <Text variant="heading">{profile?.full_name ?? 'Staff'}</Text>
-        <Text muted>{[profile?.email, profile?.phone ? prettyPhone(profile.phone) : null, STAFF_LABEL[level]].filter(Boolean).join(' · ')}</Text>
+    <Screen title="More" message={msg} onMessageClose={() => setMsg(null)}>
+      {PARTS.map((p) => {
+        const mine = p.items.filter((i) => i.levels.includes(level));
+        return mine.length ? (
+          <Section key={p.title} title={p.title}>
+            <Group>
+              {mine.map((i) => <Row key={i.title} icon={i.icon} title={i.title} subtitle={i.body} onPress={() => router.push(i.href)} />)}
+            </Group>
+          </Section>
+        ) : null;
+      })}
+      <Section title="You">
+        <Group>
+          <Row icon="person-outline" title={profile?.full_name ?? 'Staff'} subtitle={[STAFF_LABEL[level], profile?.email].filter(Boolean).join('\n')} />
+          {profile?.phone && !editing ? <Row icon="call-outline" title={prettyPhone(profile.phone)} subtitle="Change mobile number" onPress={() => setEditing(true)} /> : null}
+        </Group>
         {editing || !profile?.phone ? (
-          <>
-            <Field
-              label="Your mobile number"
-              keyboardType="number-pad"
-              maxLength={14}
-              value={phone}
-              onChangeText={setPhone}
-              placeholder="Type 10 digits"
-              hint="Customers see this number while you are the station master for their order."
-            />
-            <Button title="Save number" small loading={saving} onPress={save} />
-          </>
-        ) : (
-          <Button title="Change mobile number" kind="secondary" small onPress={() => setEditing(true)} />
-        )}
-        {msg ? <Text variant="small" color={msg.ok ? t.success : t.danger}>{msg.text}</Text> : null}
-      </Card>
-      {mine.length ? mine.map((i) => <Row key={i.title} icon={i.icon} title={i.title} subtitle={i.body} onPress={i.href ? () => router.push(i.href!) : undefined} />) : (
-        <Text muted>Nothing here for your level.</Text>
-      )}
+          <Card>
+            <Field label="Your mobile number" keyboardType="number-pad" maxLength={16} value={phone} onChangeText={setPhone} placeholder="Type 10 digits" hint="Customers see this number while you are the station master for their order." />
+            <Button title="Save number" loading={saving} onPress={save} />
+            {profile?.phone ? <Button title="Cancel" kind="quiet" onPress={() => setEditing(false)} /> : null}
+          </Card>
+        ) : null}
+      </Section>
       <Button title="Sign out" kind="secondary" icon="log-out-outline" onPress={signOut} />
     </Screen>
   );

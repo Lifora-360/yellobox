@@ -7,16 +7,32 @@
     "icon": "./assets/icon.png",
     "scheme": "yellobox-customer",
     "userInterfaceStyle": "automatic",
-    "ios": { "bundleIdentifier": "app.yellobox.customer", "supportsTablet": false },
+    "ios": {
+      "bundleIdentifier": "app.yellobox.customer",
+      "supportsTablet": false
+    },
     "android": {
       "package": "app.yellobox.customer",
-      "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#FDF8F3" },
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-foreground.png",
+        "monochromeImage": "./assets/icon-monochrome.png",
+        "backgroundColor": "#FFC629"
+      },
       "allowBackup": false
     },
     "plugins": [
       "expo-router",
-      ["expo-splash-screen", { "backgroundColor": "#FDF8F3", "image": "./assets/icon.png", "imageWidth": 140 }]
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFC629",
+          "image": "./assets/splash.png",
+          "imageWidth": 150
+        }
+      ]
     ],
-    "experiments": { "typedRoutes": true }
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }

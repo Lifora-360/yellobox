@@ -10,8 +10,8 @@ appId: app.yellobox.station
     env: { PHONE: "9000000003", NAME: station }
 - extendedWaitUntil: { visible: "Orders", timeout: 30000 }
 - takeScreenshot: station-orders
-- scrollUntilVisible: { element: "${output.code} · .*", direction: DOWN, timeout: 30000 }
-- tapOn: "${output.code} · .*"
+- scrollUntilVisible: { element: "${output.code}.*", direction: DOWN, timeout: 30000 }
+- tapOn: "${output.code}.*"
 - extendedWaitUntil: { visible: "Assign a pickup partner", timeout: 15000 }
 - tapOn: "Test Partner"
 - extendedWaitUntil: { visible: "Pickup partner", timeout: 15000 }
@@ -38,11 +38,6 @@ appId: app.yellobox.station
 - waitForAnimationToEnd
 - takeScreenshot: station-partners-live
 - back
-- tapOn: "Holidays"
-- waitForAnimationToEnd
-- takeScreenshot: station-holidays
-- back
-- scrollUntilVisible: { element: "Reports", direction: DOWN, timeout: 15000 }
 - tapOn: "Reports"
 - waitForAnimationToEnd
 - takeScreenshot: station-reports
@@ -50,18 +45,24 @@ appId: app.yellobox.station
 - waitForAnimationToEnd
 - takeScreenshot: station-reports-partners
 - back
-- scrollUntilVisible: { element: "Partners", direction: UP, timeout: 15000 }
+- scrollUntilVisible: { element: "Partners", direction: DOWN, timeout: 15000 }
 - tapOn: "Partners"
-- extendedWaitUntil: { visible: "Gmail address", timeout: 15000 }
+- extendedWaitUntil: { visible: "Pickup and delivery partners.*", timeout: 15000 }
 - takeScreenshot: station-team
 - back
 - scrollUntilVisible: { element: "Station masters", direction: DOWN, timeout: 15000 }
 - tapOn: "Station masters"
-- extendedWaitUntil: { visible: "Gmail address", timeout: 15000 }
+- extendedWaitUntil: { visible: "They receive crates.*", timeout: 15000 }
 - takeScreenshot: station-station-masters
 - back
 - scrollUntilVisible: { element: "Owners and admins", direction: DOWN, timeout: 15000 }
 - tapOn: "Owners and admins"
-- extendedWaitUntil: { visible: "Only an owner can add.*", timeout: 15000 }
+- extendedWaitUntil: { visible: "They run the station.*", timeout: 15000 }
+- scrollUntilVisible: { element: "Only an owner can add.*", direction: DOWN, timeout: 15000 }
 - takeScreenshot: station-owners-admins
+- back
+- scrollUntilVisible: { element: "Holidays", direction: DOWN, timeout: 15000 }
+- tapOn: "Holidays"
+- extendedWaitUntil: { visible: "Close a day", timeout: 15000 }
+- takeScreenshot: station-holidays
 - back

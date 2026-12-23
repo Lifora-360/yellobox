@@ -1,42 +1,48 @@
 import {
-  Line,
+  OrderTags,
   PhotoStrip,
   SERVICES,
-  SLOTS,
   STAGE_LABEL,
-  dayLabel,
+  dialable,
+  directionsLink,
   fetchDamage,
   fetchOrder,
   fetchOrderItems,
   fetchPhotos,
-  pickupWhen,
+  goBack,
+  inSentence,
   partnerCollect,
   partnerDeliver,
+  pickupWhen,
+  refreshAll,
   reportDamage,
-  stageTone,
+  supabase,
   uploadEvidence,
-  useAuth,
   useOrdersLive,
   useQuery,
-  goBack, refreshAll
+  vesselsFor,
 } from '@yellobox/core';
 import { EvidenceCamera, SealScanner } from '@yellobox/core/src/camera';
-import { Button, Card, Field, Notice, Pill, Screen, Text, space } from '@yellobox/ui';
+import { Button, Card, Crate, Empty, Field, Line, Screen, Section, Skeleton, Step, Text, brand, space, type Message } from '@yellobox/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 type Mode = { kind: 'view' } | { kind: 'photo'; photoKind: 'pickup' | 'delivery' } | { kind: 'damage' } | { kind: 'seal' };
 
 export default function Job() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { profile } = useAuth();
   const order = useQuery(() => fetchOrder(id), [id]);
   const items = useQuery(() => fetchOrderItems(id), [id]);
   const photos = useQuery(() => fetchPhotos(id), [id]);
   const damage = useQuery(() => fetchDamage(id), [id]);
+  const customerId = order.data?.customer_id ?? null;
+  const customer = useQuery(
+    () => supabase.from('profiles').select('full_name, phone').eq('id', customerId ?? '00000000-0000-0000-0000-000000000000').maybeSingle<{ full_name: string | null; phone: string | null }>(),
+    [customerId],
+  );
   const [mode, setMode] = useState<Mode>({ kind: 'view' });
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
   const [weight, setWeight] = useState('');
   const [dItem, setDItem] = useState('');
@@ -52,9 +58,8 @@ export default function Job() {
   const o = order.data;
   if (!o) {
     return (
-      <Screen onRefresh={refreshAll}>
-        <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
-        <Text muted>{order.loading ? 'Loading…' : 'This job isn’t assigned to you any more.'}</Text>
+      <Screen onBack={() => goBack()} onRefresh={refreshAll}>
+        {order.loading ? <Skeleton rows={3} height={150} /> : <Empty title="Not your job any more" body="The station gave this one to someone else, or it’s finished." />}
       </Screen>
     );
   }
@@ -73,8 +78,7 @@ export default function Job() {
   // ---- full-screen steps
   if (mode.kind === 'photo') {
     return (
-      <Screen>
-        <Text variant="title">{mode.photoKind === 'pickup' ? 'Photo of the utensils' : 'Photo at the door'}</Text>
+      <Screen title={mode.photoKind === 'pickup' ? 'Photo of the vessels' : 'Photo at the door'}>
         {busy ? <Text muted>Uploading…</Text> : null}
         <EvidenceCamera
           hint={mode.photoKind === 'pickup' ? 'Show all the items laid out before they go in the crate.' : 'Show the sealed crate with the seal visible.'}
@@ -92,8 +96,7 @@ export default function Job() {
 
   if (mode.kind === 'damage') {
     return (
-      <Screen>
-        <Text variant="title">Record existing damage</Text>
+      <Screen title="Record damage" subtitle="So nobody is blamed for it later.">
         <Field label="Which item" value={dItem} onChangeText={setDItem} placeholder="Kadai" />
         <Field label="What’s wrong" value={dNote} onChangeText={setDNote} placeholder="Handle loose, dent on rim" />
         {dItem.trim() && dNote.trim() ? (
@@ -114,7 +117,7 @@ export default function Job() {
         ) : (
           <>
             <Text muted>Fill in both boxes, then the camera opens.</Text>
-            <Button title="Cancel" kind="secondary" onPress={() => setMode({ kind: 'view' })} />
+            <Button title="Cancel" kind="quiet" onPress={() => setMode({ kind: 'view' })} />
           </>
         )}
         {busy ? <Text muted>Uploading…</Text> : null}
@@ -124,11 +127,9 @@ export default function Job() {
 
   if (mode.kind === 'seal') {
     return (
-      <Screen>
-        <Text variant="title">{isPickup ? 'Seal the crate' : 'Check the seal'}</Text>
-        <Text muted>
-          {isPickup ? 'Fix a new seal on the crate and scan it.' : `Scan the seal on the crate. It should be ${o.delivery_seal}.`}
-        </Text>
+      <Screen
+        title={isPickup ? 'Seal the crate' : 'Check the seal'}
+        subtitle={isPickup ? 'Fix a new seal on the crate and scan it.' : `Scan the seal on the crate. It should be ${o.delivery_seal}.`}>
         <SealScanner
           onCancel={() => setMode({ kind: 'view' })}
           onScan={async (code) => {
@@ -144,75 +145,74 @@ export default function Job() {
   }
 
   // ---- job overview
-  return (
-    <Screen onRefresh={refreshAll}>
-      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
-      <View style={{ gap: space.xs }}>
-        <Text variant="title">{isDelivery ? 'Delivery' : 'Pickup'}</Text>
-        <Text muted>{`${o.code} · ${SERVICES[o.service].name} · ${pickupWhen(o)}${o.speed === 'express' ? ' · Express' : ''}`}</Text>
-        <Pill label={STAGE_LABEL[o.stage]} tone={stageTone(o.stage)} />
-      </View>
-      {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}
+  const photoCount = isPickup ? pickupPhotos : deliveryPhotos;
+  const photo = () => setMode({ kind: 'photo', photoKind: isPickup ? 'pickup' : 'delivery' });
+  const name = customer.data?.full_name?.trim();
+  const phone = customer.data?.phone;
+  const collected = o.stage === 'collected';
 
-      <Card>
-        <Text variant="heading">Address</Text>
-        <Text>{o.address}</Text>
-        {o.fragile ? <Notice tone="danger" text={`Fragile: ${o.fragile_note ?? 'handle with care'}`} /> : null}
-      </Card>
+  // One main button at a time: whatever has to happen next.
+  const footer = !isPickup && !isDelivery ? null : !photoCount ? (
+    <Button title="Take photo" icon="camera" onPress={photo} />
+  ) : (
+    <>
+      {isPickup && !Number(weight) ? <Text variant="small" muted style={{ textAlign: 'center' }}>No weight entered. The station will weigh it.</Text> : null}
+      <Button title={isPickup ? 'Scan seal and finish pickup' : 'Scan seal and hand over'} icon="qr-code" onPress={() => setMode({ kind: 'seal' })} />
+    </>
+  );
+
+  return (
+    <Screen onBack={() => goBack()} onRefresh={refreshAll} footer={footer} message={msg} onMessageClose={() => setMsg(null)}>
+      <Crate vessels={isPickup ? vesselsFor(o.service, items.data) : []} sealed={!isPickup && o.stage !== 'delivered'} seal={collected ? o.pickup_seal : o.delivery_seal}>
+        <View style={{ gap: 4 }}>
+          <Text variant="strong" color={brand.ink}>
+            {isPickup ? `Pick up ${inSentence(pickupWhen(o))}` : isDelivery ? 'Deliver' : collected ? 'Collected' : STAGE_LABEL[o.stage]}
+          </Text>
+          <Text variant="title" color={brand.ink}>{collected ? 'Take the crate to the station' : o.address}</Text>
+          <Text color={brand.ink}>{[name, o.code, SERVICES[o.service].name].filter(Boolean).join(', ')}</Text>
+          <OrderTags order={o} team />
+        </View>
+        {isPickup || isDelivery ? (
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <Button title="Directions" icon="navigate" kind="secondary" onCrate style={{ flex: 1, paddingHorizontal: space.sm }} onPress={() => Linking.openURL(directionsLink(o.address))} />
+            {phone ? <Button title="Call" icon="call" kind="secondary" onCrate style={{ flex: 1, paddingHorizontal: space.sm }} onPress={() => Linking.openURL(`tel:${dialable(phone)}`)} /> : null}
+          </View>
+        ) : null}
+      </Crate>
 
       {isPickup ? (
-        <>
-          <Card>
-            <Text variant="heading">1. Count the items</Text>
-            {(items.data ?? []).map((i) => <Line key={i.id} label={i.name} value={`× ${i.qty}`} />)}
-            {!items.data?.length ? <Text muted>No item list. Count with the customer.</Text> : null}
-            <Line label="Crates" value={String(o.crates)} />
-          </Card>
-          <Card>
-            <Text variant="heading">2. Photograph them</Text>
-            <Text variant="small" muted>{pickupPhotos ? `${pickupPhotos} photo${pickupPhotos > 1 ? 's' : ''} taken` : 'At least one photo is needed before sealing.'}</Text>
-            <Button title="Take photo" icon="camera-outline" kind="secondary" onPress={() => setMode({ kind: 'photo', photoKind: 'pickup' })} />
-          </Card>
-          <Card>
-            <Text variant="heading">3. Note any existing damage</Text>
-            {(damage.data ?? []).map((d) => <Line key={d.id} label={d.item} value={d.note ?? ''} />)}
-            <Button title="Record damage" icon="alert-circle-outline" kind="secondary" onPress={() => setMode({ kind: 'damage' })} />
-          </Card>
-          <Card>
-            <Text variant="heading">4. Weigh and seal</Text>
-            <Field label="Weight (kg)" keyboardType="decimal-pad" value={weight} onChangeText={setWeight} placeholder={o.est_kg ? `About ${o.est_kg}` : '0.0'} />
-            <Button title="Scan seal and finish pickup" icon="qr-code-outline" disabled={!pickupPhotos} onPress={() => setMode({ kind: 'seal' })} />
-          </Card>
-        </>
+        <View>
+          <Step n={1} title="Count the items">
+            <Card style={{ gap: space.sm }}>
+              {(items.data ?? []).map((i) => <Line key={i.id} label={i.name} value={String(i.qty)} />)}
+              {!items.data?.length ? <Text muted>No item list. Count with the customer.</Text> : null}
+              <Line label="Crates" value={String(o.crates)} />
+            </Card>
+          </Step>
+          <Step n={2} title="Photograph them" done={pickupPhotos > 0} body={pickupPhotos ? `${pickupPhotos} photo${pickupPhotos > 1 ? 's' : ''} taken` : 'All items laid out, before they go in the crate.'}>
+            {pickupPhotos ? <Button title="Take another photo" icon="camera-outline" kind="secondary" small onPress={photo} /> : null}
+          </Step>
+          <Step n={3} title="Note any damage" body={damage.data?.length ? undefined : 'Skip this if everything is fine.'} done={!!damage.data?.length}>
+            {damage.data?.length ? <Card style={{ gap: space.sm }}>{damage.data.map((d) => <Line key={d.id} label={d.item} value={d.note ?? ''} />)}</Card> : null}
+            <Button title="Record damage" icon="alert-circle-outline" kind="secondary" small onPress={() => setMode({ kind: 'damage' })} />
+          </Step>
+          <Step n={4} title="Weigh the crate" done={Number(weight) > 0} last>
+            <Field label="Weight" unit="kg" keyboardType="decimal-pad" value={weight} onChangeText={setWeight} placeholder={o.est_kg ? `About ${o.est_kg}` : '0.0'} />
+          </Step>
+        </View>
       ) : null}
 
-      {o.stage === 'collected' ? (
-        <Card>
-          <Text variant="heading">Take the crate to the station</Text>
-          <Line label="Seal" value={o.pickup_seal ?? ''} />
-          <Text variant="small" muted>The station scans this seal when you hand it over.</Text>
-        </Card>
-      ) : null}
+      {collected ? <Text muted>The station scans this seal when you hand the crate over.</Text> : null}
 
       {isDelivery ? (
-        <>
-          <Card>
-            <Line label="Seal on the crate" value={o.delivery_seal ?? ''} />
-            <Text variant="small" muted>Show the customer the seal is unbroken before you hand over.</Text>
-          </Card>
-          <Card>
-            <Text variant="heading">1. Photo at the door</Text>
-            <Text variant="small" muted>{deliveryPhotos ? 'Photo taken' : 'Needed before you can finish.'}</Text>
-            <Button title="Take photo" icon="camera-outline" kind="secondary" onPress={() => setMode({ kind: 'photo', photoKind: 'delivery' })} />
-          </Card>
-          <Button title="2. Scan seal and hand over" icon="qr-code-outline" disabled={!deliveryPhotos} onPress={() => setMode({ kind: 'seal' })} />
-        </>
+        <View>
+          <Step n={1} title="Show the seal" body={`Let the customer see that ${o.delivery_seal ?? 'the seal'} is unbroken.`} />
+          <Step n={2} title="Photo at the door" done={deliveryPhotos > 0} body={deliveryPhotos ? 'Photo taken' : 'The sealed crate, with the seal in view.'} />
+          <Step n={3} title="Scan and hand over" last />
+        </View>
       ) : null}
 
-      <Card>
-        <Text variant="heading">Photos</Text>
-        <PhotoStrip photos={photos.data ?? []} />
-      </Card>
+      {photos.data?.length ? <Section title="Photos"><PhotoStrip photos={photos.data} /></Section> : null}
     </Screen>
   );
 }

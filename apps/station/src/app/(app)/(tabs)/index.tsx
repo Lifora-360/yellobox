@@ -1,65 +1,77 @@
-import { OrderCard, STAFF_LABEL, fetchStationOrders, useAuth, useOrdersLive, useQuery, type Stage, refreshAll } from '@yellobox/core';
-import { Button, Empty, Notice, Screen, Text, space, useTheme } from '@yellobox/ui';
-import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { OrderList, STAFF_LABEL, fetchPartners, fetchStationOrders, pickupLate, refreshAll, useAuth, useOrdersLive, useQuery, type Order, type Stage } from '@yellobox/core';
+import { Button, Chips, Empty, LoadError, Notice, Screen, SearchField, Section, Skeleton } from '@yellobox/ui';
 import { router } from 'expo-router';
+import { useState } from 'react';
 
-const FILTERS: { key: string; label: string; stages: Stage[] }[] = [
-  { key: 'all', label: 'Open', stages: ['requested', 'pickup_assigned', 'collected', 'at_station', 'cleaning', 'cleaned', 'out_for_delivery'] },
-  { key: 'new', label: 'New', stages: ['requested'] },
-  { key: 'pickup', label: 'Pickup', stages: ['pickup_assigned', 'collected'] },
-  { key: 'station', label: 'In station', stages: ['at_station', 'cleaning', 'cleaned'] },
-  { key: 'out', label: 'Out', stages: ['out_for_delivery'] },
+/** The board, in the order work moves through the station. */
+const LANES: { key: string; label: string; title: string; stages: Stage[] }[] = [
+  { key: 'new', label: 'New', title: 'Needs a partner', stages: ['requested'] },
+  { key: 'pickup', label: 'Pickup', title: 'Being picked up', stages: ['pickup_assigned', 'collected'] },
+  { key: 'station', label: 'In station', title: 'At the station', stages: ['at_station', 'cleaning', 'cleaned'] },
+  { key: 'out', label: 'Out', title: 'Out for delivery', stages: ['out_for_delivery'] },
 ];
 
+const open = (o: Order) => router.push({ pathname: '/order/[id]', params: { id: o.id } });
+const due = (o: Order) => `${o.pickup_date} ${o.pickup_time ?? (o.slot === 'morning' ? '07:00' : '17:00')}`;
+/** Late pickups, then express, then the earliest pickup time. */
+const byUrgency = (a: Order, b: Order) =>
+  Number(pickupLate(b)) - Number(pickupLate(a)) || Number(b.speed === 'express') - Number(a.speed === 'express') || due(a).localeCompare(due(b));
+
 export default function Orders() {
-  const t = useTheme();
   const { profile } = useAuth();
-  const [filter, setFilter] = useState('all');
+  const [lane, setLane] = useState('all');
+  const [search, setSearch] = useState('');
   const orders = useQuery(fetchStationOrders, []);
+  const partners = useQuery(fetchPartners, []);
   useOrdersLive(orders.refresh);
   const all = orders.data ?? [];
-  const f = FILTERS.find((x) => x.key === filter)!;
-  const list = all.filter((o) => f.stages.includes(o.stage));
-  const flagged = all.filter((o) => o.flag);
-  const open = (id: string) => router.push({ pathname: '/order/[id]', params: { id } });
+  const term = search.trim().toLowerCase();
+  const found = term ? all.filter((o) => o.code.toLowerCase().includes(term) || o.address.toLowerCase().includes(term)) : all;
+  const flagged = found.filter((o) => o.flag);
+  const lanes = LANES.filter((l) => lane === 'all' || lane === l.key)
+    .map((l) => ({ ...l, orders: found.filter((o) => !o.flag && l.stages.includes(o.stage)).sort(byUrgency) }))
+    .filter((l) => l.orders.length);
+
+  const partner = (id: string | null) => partners.data?.find((p) => p.id === id)?.full_name;
+  const who = (o: Order) => {
+    if (o.walk_in) return undefined;
+    const name = partner(o.stage === 'pickup_assigned' || o.stage === 'collected' ? o.pickup_partner_id : o.delivery_partner_id);
+    if (o.stage === 'requested' || !name) return o.address;
+    return `${o.address}\n${name}`;
+  };
 
   return (
-    <Screen onRefresh={refreshAll}>
-      <View>
-        <Text variant="title">Orders</Text>
-        <Text variant="small" muted>{`Signed in as ${profile?.staff_level ? STAFF_LABEL[profile.staff_level] : 'staff'}`}</Text>
-      </View>
+    <Screen title="Orders" subtitle={`Signed in as ${profile?.staff_level ? STAFF_LABEL[profile.staff_level] : 'staff'}`} onRefresh={refreshAll}>
       {profile && !profile.phone ? (
-        <View style={{ gap: space.sm }}>
-          <Notice text="Add your mobile number so customers can call you about orders you receive." />
+        <Notice tone="accent" text="Add your mobile number so customers can call you about orders you receive.">
           <Button title="Add my number" kind="secondary" small onPress={() => router.push('/more')} />
-        </View>
+        </Notice>
       ) : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
-        {FILTERS.map((x) => {
-          const on = x.key === filter;
-          const n = all.filter((o) => x.stages.includes(o.stage)).length;
-          return (
-            <Pressable
-              key={x.key}
-              onPress={() => setFilter(x.key)}
-              style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1.5, borderColor: on ? t.primary : t.line, backgroundColor: on ? t.primary : t.surface }}>
-              <Text variant="strong" color={on ? t.onPrimary : t.text} style={{ fontSize: 14 }}>{`${x.label}  ${n}`}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-      {flagged.map((o) => (
-        <Pressable key={o.id} accessibilityRole="button" onPress={() => open(o.id)} style={{ backgroundColor: t.dangerSoft, borderRadius: 14, padding: 12 }}>
-          <Text variant="strong" color={t.danger}>{`${o.code}: ${o.flag}`}</Text>
-        </Pressable>
+      <SearchField value={search} onChangeText={setSearch} placeholder="Order number or address" />
+      <Chips
+        scroll
+        options={[
+          { key: 'all', label: 'All open', count: all.length },
+          ...LANES.map((l) => ({ key: l.key, label: l.label, count: all.filter((o) => l.stages.includes(o.stage)).length })),
+        ]}
+        value={lane}
+        onChange={setLane}
+      />
+      {orders.error ? <LoadError text={orders.error} onRetry={orders.refresh} /> : null}
+      {orders.loading && !orders.data ? <Skeleton rows={4} height={96} /> : null}
+      {flagged.length ? (
+        <Section title="Look at these first">
+          <OrderList orders={flagged} audience="team" who={who} onOpen={open} />
+        </Section>
+      ) : null}
+      {lanes.map((l) => (
+        <Section key={l.key} title={l.title}>
+          <OrderList orders={l.orders} audience="team" who={who} onOpen={open} />
+        </Section>
       ))}
-      {orders.error ? <Text muted>{orders.error}</Text> : null}
-      {!orders.loading && !list.length ? <Empty icon="checkmark-done-outline" title="Nothing here" body={`No orders at “${f.label}”.`} /> : null}
-      {list.map((o) => (
-        <OrderCard key={o.id} order={o} audience="team" who={o.walk_in ? 'Walk-in' : o.stage === 'requested' ? 'Needs a partner' : undefined} onPress={() => open(o.id)} />
-      ))}
+      {!orders.loading && !orders.error && !lanes.length && !flagged.length ? (
+        <Empty title={term ? 'No order matches' : 'Nothing here'} body={term ? 'Check the number, or search by street.' : lane === 'all' ? 'New bookings show up here by themselves.' : 'No orders at this step right now.'} />
+      ) : null}
     </Screen>
   );
 }

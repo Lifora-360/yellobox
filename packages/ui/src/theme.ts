@@ -1,24 +1,33 @@
-import { useColorScheme } from 'react-native';
+import { useColorScheme, type TextStyle } from 'react-native';
 
-/** Brand colours sampled from the YelloBox bird-emblem boards. */
+/**
+ * The YelloBox look: a yellow crate, stainless steel and banyan green.
+ * Yellow is the crate and the one main action on a screen. Steel is the page. Green is ink.
+ */
 export const brand = {
-  forest: '#0E4439',
-  sage: '#899F86',
-  cream: '#F8EEE1',
-  paper: '#FDF8F3',
-  gold: '#EBA42F',
-  bark: '#3C322A',
+  crate: '#FFC629',
+  crateRim: '#F2AC0A',
+  crateDeep: '#C98500',
+  banyan: '#0B3B33',
+  ink: '#0A2923',
+  steel: '#EBF0EE',
+  sage: '#7FA08E',
 } as const;
 
 export type Palette = {
+  /** Page */
   bg: string;
+  /** Raised sheets: lists, fields */
   surface: string;
+  /** Quiet fills: icon tiles, steppers, tracks */
   surfaceAlt: string;
   text: string;
   textMuted: string;
   line: string;
+  /** Selected things and strong marks: green in light mode, yellow in dark mode */
   primary: string;
   onPrimary: string;
+  /** The main action, always crate yellow */
   accent: string;
   accentSoft: string;
   onAccent: string;
@@ -31,57 +40,73 @@ export type Palette = {
 };
 
 export const light: Palette = {
-  bg: brand.paper,
+  bg: brand.steel,
   surface: '#FFFFFF',
-  surfaceAlt: brand.cream,
-  text: '#2A231D',
-  textMuted: '#6E6257',
-  line: '#EADFCF',
-  primary: brand.forest,
-  onPrimary: brand.paper,
-  accent: brand.gold,
-  accentSoft: '#FBEBCB',
-  onAccent: '#2A231D',
-  success: '#2E7A55',
-  successSoft: '#DDEEE3',
-  danger: '#B5452B',
-  dangerSoft: '#F8E1D9',
-  info: '#3F6B8F',
-  infoSoft: '#E2ECF4',
+  surfaceAlt: '#E0E8E5',
+  text: brand.ink,
+  textMuted: '#4F655E',
+  line: '#D3DDD9',
+  primary: brand.banyan,
+  onPrimary: '#FFFFFF',
+  accent: brand.crate,
+  accentSoft: '#FFEFC0',
+  onAccent: brand.ink,
+  success: '#176B45',
+  successSoft: '#D3EBDD',
+  danger: '#AE3218',
+  dangerSoft: '#FBDFD7',
+  info: '#24587C',
+  infoSoft: '#D8E7F1',
 };
 
 export const dark: Palette = {
-  bg: '#11140F',
-  surface: '#1B201A',
-  surfaceAlt: '#232A22',
-  text: '#F6EEE2',
-  textMuted: '#B5AA9B',
-  line: '#313A30',
-  primary: '#7FC3A8',
-  onPrimary: '#0B2620',
-  accent: '#F2B64E',
-  accentSoft: '#3A2E15',
-  onAccent: '#241B10',
-  success: '#7CCB9F',
-  successSoft: '#18301F',
-  danger: '#FF8C70',
-  dangerSoft: '#3A1E16',
-  info: '#9EC3E3',
-  infoSoft: '#182634',
+  bg: '#07201B',
+  surface: '#0F2F28',
+  surfaceAlt: '#1A4238',
+  text: '#F1F6F3',
+  textMuted: '#A3BBB3',
+  line: '#21493F',
+  primary: brand.crate,
+  onPrimary: brand.ink,
+  accent: brand.crate,
+  accentSoft: '#4A3E12',
+  onAccent: brand.ink,
+  success: '#7FD9A8',
+  successSoft: '#12432F',
+  danger: '#FFA48D',
+  dangerSoft: '#4F2318',
+  info: '#A5D0EE',
+  infoSoft: '#173D52',
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { sm: 10, md: 16, lg: 24, pill: 999 } as const;
+/** Bigger things get bigger corners: chips and fields, then sheets, then the crate. */
+export const radius = { sm: 10, md: 14, lg: 20, xl: 28, pill: 999 } as const;
+
+/**
+ * Anek Latin (Ek Type, India), in two widths: a wide cut for headlines and prices, the normal cut
+ * for everything else. Each weight is its own font file, so never add fontWeight on top.
+ */
+export const font = {
+  regular: 'AnekLatin-Regular',
+  medium: 'AnekLatin-Medium',
+  bold: 'AnekLatin-Bold',
+  display: 'AnekLatin-Display',
+} as const;
+
+const tabular: TextStyle = { fontVariant: ['tabular-nums'] };
+
 export const type = {
-  display: { fontSize: 32, lineHeight: 36, fontWeight: '800' as const, letterSpacing: -0.5 },
-  title: { fontSize: 24, lineHeight: 30, fontWeight: '700' as const },
-  heading: { fontSize: 18, lineHeight: 24, fontWeight: '700' as const },
-  body: { fontSize: 16, lineHeight: 22, fontWeight: '400' as const },
-  strong: { fontSize: 16, lineHeight: 22, fontWeight: '600' as const },
-  small: { fontSize: 13.5, lineHeight: 19, fontWeight: '400' as const },
-  label: { fontSize: 12, lineHeight: 16, fontWeight: '700' as const, letterSpacing: 0.8, textTransform: 'uppercase' as const },
-  wordmark: { fontSize: 20, lineHeight: 24, fontWeight: '500' as const, letterSpacing: 6 },
-};
+  hero: { fontFamily: font.display, fontSize: 38, lineHeight: 40, letterSpacing: -0.8 },
+  display: { fontFamily: font.display, fontSize: 30, lineHeight: 33, letterSpacing: -0.5 },
+  title: { fontFamily: font.display, fontSize: 25, lineHeight: 29, letterSpacing: -0.3 },
+  heading: { fontFamily: font.bold, fontSize: 19, lineHeight: 24 },
+  body: { fontFamily: font.regular, fontSize: 17, lineHeight: 23 },
+  strong: { fontFamily: font.medium, fontSize: 17, lineHeight: 23 },
+  small: { fontFamily: font.regular, fontSize: 15, lineHeight: 20 },
+  label: { fontFamily: font.medium, fontSize: 15, lineHeight: 20 },
+  number: { fontFamily: font.display, fontSize: 30, lineHeight: 34, letterSpacing: -0.6, ...tabular },
+} satisfies Record<string, TextStyle>;
 
 export function useTheme(): Palette {
   return useColorScheme() === 'dark' ? dark : light;
