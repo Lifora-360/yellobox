@@ -159,6 +159,8 @@ export function Screen({
           {footer}
         </View>
       ) : null}
+      {/* Keeps the phone's clock and icons readable when the page scrolls under them. */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: t.bg, opacity: 0.92 }} />
       {message ? <Toast key={message.text} message={message} top={insets.top + space.sm} onClose={onMessageClose} /> : null}
       {busy ? <LoadingWindow label={busy} /> : null}
     </KeyboardAvoidingView>

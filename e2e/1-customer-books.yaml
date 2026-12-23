@@ -47,4 +47,5 @@ appId: app.yellobox.customer
 - takeScreenshot: customer-order-booked
 # Back from the new order goes to Home (it used to do nothing).
 - tapOn: "Back"
-- extendedWaitUntil: { visible: "Follow this order", timeout: 15000 }
+# Home stays scrolled where it was left, so any of its headings will do.
+- extendedWaitUntil: { visible: "Follow this order|Also on the move|What needs washing\\?", timeout: 15000 }
