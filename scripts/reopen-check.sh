@@ -21,4 +21,13 @@ for app in customer partner station; do
     echo "$app: NOT on screen after reopening. On top: $top"; head -60 "$out/$app-reopened-crash.txt"; fail=1
   fi
 done
+# The same signed-in apps in dark mode, to look at.
+adb shell cmd uimode night yes || true
+for app in customer partner station; do
+  adb shell am force-stop "app.yellobox.$app"
+  adb shell monkey -p "app.yellobox.$app" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  sleep 9
+  adb exec-out screencap -p > "$out/$app-dark.png" || true
+done
+adb shell cmd uimode night no || true
 exit $fail

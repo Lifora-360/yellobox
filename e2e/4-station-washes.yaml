@@ -43,6 +43,7 @@ appId: app.yellobox.station
 - hideKeyboard
 - tapOn: "Heavy cookware"
 - tapOn: "More Kadai"
+- scrollUntilVisible: { element: "More Pressure cooker", direction: DOWN }
 - tapOn: "More Pressure cooker"
 - takeScreenshot: station-walk-in-form
 - tapOn: "Check in"

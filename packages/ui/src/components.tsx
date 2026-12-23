@@ -152,7 +152,7 @@ export function Screen({
       {footer && crateFooter ? (
         <>
           {footer}
-          <CrateBase height={menu} />
+          <CrateBase height={Math.max(0, menu - 10)} />
         </>
       ) : footer ? (
         <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: menu ? menu + space.xs : Math.max(insets.bottom, space.md), backgroundColor: t.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line, gap: space.sm }}>
