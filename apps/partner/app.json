@@ -21,6 +21,7 @@
       "allowBackup": false
     },
     "plugins": [
+      "../../scripts/expo/no-gwp-asan.js",
       "expo-router",
       [
         "expo-splash-screen",
