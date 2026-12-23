@@ -1,5 +1,5 @@
-import { ago, fetchPartnerLocations, mapsLink, supabase, useAuth, useLocationsLive, useQuery, type Profile, goBack, refreshAll } from '@yellobox/core';
-import { Button, Empty, Row, Screen, Text } from '@yellobox/ui';
+import { ago, dialable, fetchPartnerLocations, goBack, mapsLink, refreshAll, supabase, useAuth, useLocationsLive, useQuery, type Profile } from '@yellobox/core';
+import { Empty, Group, IconButton, LoadError, Row, Screen, Skeleton } from '@yellobox/ui';
 import { useCallback } from 'react';
 import { Linking } from 'react-native';
 
@@ -13,24 +13,29 @@ export default function PartnersLive() {
   );
   const refresh = useCallback(() => locs.refresh(), [locs.refresh]);
   useLocationsLive(refresh);
-  const names = new Map((people.data ?? []).map((p) => [p.id, p.full_name ?? 'Partner']));
+  const who = new Map((people.data ?? []).map((p) => [p.id, p]));
   const list = locs.data ?? [];
 
   return (
-    <Screen onRefresh={refreshAll}>
-      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
-      <Text variant="title">Partners on the road</Text>
-      <Text muted>Partners share their location while they have a pickup or delivery and the app is open.</Text>
-      {!locs.loading && !list.length ? <Empty icon="bicycle-outline" title="Nobody on the road" body="Locations appear when a partner has an active job." /> : null}
-      {list.map((l) => (
-        <Row
-          key={l.partner_id}
-          icon="navigate-outline"
-          title={names.get(l.partner_id) ?? 'Partner'}
-          subtitle={`Updated ${ago(l.updated_at)} · tap for map`}
-          onPress={() => Linking.openURL(mapsLink(l.lat, l.lng))}
-        />
-      ))}
+    <Screen title="Partners on the road" subtitle="Partners share their location while they have a job and the app is open." onBack={() => goBack()} onRefresh={refreshAll}>
+      {locs.error ? <LoadError text={locs.error} onRetry={locs.refresh} /> : null}
+      {locs.loading && !locs.data ? <Skeleton rows={2} /> : null}
+      {!locs.loading && !locs.error && !list.length ? <Empty title="Nobody on the road" body="A partner shows here once they have a pickup or delivery." /> : null}
+      <Group>
+        {list.map((l) => {
+          const p = who.get(l.partner_id);
+          return (
+            <Row
+              key={l.partner_id}
+              icon="navigate-outline"
+              title={p?.full_name ?? 'Partner'}
+              subtitle={`Seen ${ago(l.updated_at)}. Tap to open the map.`}
+              right={p?.phone ? <IconButton icon="call-outline" label={`Call ${p.full_name ?? 'partner'}`} plain onPress={() => Linking.openURL(`tel:${dialable(p.phone!)}`)} /> : undefined}
+              onPress={() => Linking.openURL(mapsLink(l.lat, l.lng))}
+            />
+          );
+        })}
+      </Group>
     </Screen>
   );
 }

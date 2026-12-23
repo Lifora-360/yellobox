@@ -8,9 +8,9 @@ export function StartingScreen() {
   const t = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', gap: space.lg }}>
-      <Emblem size={88} />
-      <Wordmark />
-      <ActivityIndicator color={t.primary} />
+      <Emblem size={128} />
+      <Wordmark size={32} />
+      <ActivityIndicator color={t.text} />
       {BUILD ? <Text variant="small" muted>{`Build ${BUILD}`}</Text> : null}
     </View>
   );
@@ -25,11 +25,9 @@ export function CrashScreen({ error, retry }: { error: Error; retry: () => Promi
   console.error('[app] screen crashed', error);
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: space.xl, gap: space.lg }}>
-      <View style={{ alignItems: 'center' }}>
-        <Emblem size={72} />
-      </View>
-      <Text variant="title">Something went wrong</Text>
-      <Text muted>Please try again. If it keeps happening, send a screenshot of this page to the YelloBox team.</Text>
+      <Emblem size={84} />
+      <Text variant="display">This page stopped working</Text>
+      <Text muted>Try again. If it keeps happening, send a screenshot of this page to the YelloBox team.</Text>
       <Text variant="small" muted>{String(error?.message ?? error)}</Text>
       {BUILD ? <Text variant="small" muted>{`Build ${BUILD}`}</Text> : null}
       <Button title="Try again" onPress={() => void retry()} />

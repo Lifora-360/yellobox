@@ -14,8 +14,9 @@
     "android": {
       "package": "app.yellobox.partner",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#0E4439"
+        "foregroundImage": "./assets/icon-foreground.png",
+        "monochromeImage": "./assets/icon-monochrome.png",
+        "backgroundColor": "#0B3B33"
       },
       "allowBackup": false
     },
@@ -24,9 +25,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0E4439",
-          "image": "./assets/icon.png",
-          "imageWidth": 140
+          "backgroundColor": "#0B3B33",
+          "image": "./assets/splash.png",
+          "imageWidth": 150
         }
       ],
       [

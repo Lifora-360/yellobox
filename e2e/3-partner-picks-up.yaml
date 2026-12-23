@@ -8,13 +8,12 @@ appId: app.yellobox.partner
 - runFlow:
     file: steps/sign-in.yaml
     env: { PHONE: "9000000002", NAME: partner }
-- extendedWaitUntil: { visible: "Pickups to do", timeout: 30000 }
+- extendedWaitUntil: { visible: "Hi .*", timeout: 30000 }
 - takeScreenshot: partner-jobs
-- scrollUntilVisible: { element: "${output.code} · .*", direction: DOWN, timeout: 30000 }
-- tapOn: "${output.code} · .*"
-- extendedWaitUntil: { visible: "1. Count the items", timeout: 15000 }
+- scrollUntilVisible: { element: "${output.code}.*", direction: DOWN, timeout: 30000 }
+- tapOn: "${output.code}.*"
+- extendedWaitUntil: { visible: "Count the items", timeout: 15000 }
 - takeScreenshot: partner-pickup
-- scrollUntilVisible: { element: "Take photo", direction: DOWN }
 - tapOn: "Take photo"
 - runFlow: steps/photo.yaml
 - extendedWaitUntil: { visible: "1 photo taken", timeout: 60000 }
@@ -22,7 +21,6 @@ appId: app.yellobox.partner
 - tapOn: "0.0|About.*"
 - inputText: "1.4"
 - hideKeyboard
-- scrollUntilVisible: { element: "Scan seal and finish pickup", direction: DOWN }
 - tapOn: "Scan seal and finish pickup"
 - runFlow:
     file: steps/seal.yaml

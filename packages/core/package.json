@@ -17,6 +17,10 @@
     "@react-native-async-storage/async-storage": "*",
     "expo-linking": "*",
     "expo-web-browser": "*",
-    "expo-router": "*"
+    "expo-router": "*",
+    "expo-status-bar": "*",
+    "react-native-svg": "*",
+    "expo-image": "*",
+    "react-native-safe-area-context": "*"
   }
 }

@@ -4,14 +4,14 @@ appId: app.yellobox.partner
 - launchApp:
     appId: app.yellobox.partner
     permissions: { all: allow }
-- extendedWaitUntil: { visible: "Pickups to do", timeout: 30000 }
-- scrollUntilVisible: { element: "${output.code} · .*", direction: DOWN, timeout: 30000 }
-- tapOn: "${output.code} · .*"
-- extendedWaitUntil: { visible: "1. Photo at the door", timeout: 15000 }
+- extendedWaitUntil: { visible: "Hi .*", timeout: 30000 }
+- scrollUntilVisible: { element: "${output.code}.*", direction: DOWN, timeout: 30000 }
+- tapOn: "${output.code}.*"
+- extendedWaitUntil: { visible: "Photo at the door", timeout: 15000 }
 - tapOn: "Take photo"
 - runFlow: steps/photo.yaml
 - extendedWaitUntil: { visible: "Photo taken", timeout: 60000 }
-- tapOn: "2. Scan seal and hand over"
+- tapOn: "Scan seal and hand over"
 - runFlow:
     file: steps/seal.yaml
     env: { SEAL: "${SEAL_D}" }

@@ -6,8 +6,8 @@ appId: app.yellobox.station
     appId: app.yellobox.station
     permissions: { all: allow }
 - tapOn: "Orders"
-- scrollUntilVisible: { element: "${output.code} · .*", direction: DOWN, timeout: 30000 }
-- tapOn: "${output.code} · .*"
+- scrollUntilVisible: { element: "${output.code}.*", direction: DOWN, timeout: 30000 }
+- tapOn: "${output.code}.*"
 - extendedWaitUntil: { visible: "Receive the crate", timeout: 15000 }
 - tapOn: "Scan seal to receive"
 - runFlow:
@@ -18,9 +18,8 @@ appId: app.yellobox.station
 - tapOn: "Photo on opening"
 - runFlow: steps/photo.yaml
 - extendedWaitUntil: { visible: "Photo saved.", timeout: 60000 }
-- tapOn: "Start washing"
-- extendedWaitUntil: { visible: "Mark as clean", timeout: 15000 }
-- tapOn: "Mark as clean"
+- runFlow: { file: steps/slide.yaml, env: { TITLE: "Slide to start washing" } }
+- runFlow: { file: steps/slide.yaml, env: { TITLE: "Slide to mark as clean" } }
 - extendedWaitUntil: { visible: "Photo of clean items", timeout: 15000 }
 - scrollUntilVisible: { element: "Test Partner", direction: DOWN }
 - tapOn: "Test Partner"
@@ -29,7 +28,7 @@ appId: app.yellobox.station
 - tapOn: "Photo of clean items"
 - runFlow: steps/photo.yaml
 - extendedWaitUntil: { visible: "Photo saved.", timeout: 60000 }
-- scrollUntilVisible: { element: "Pack, seal and send out", direction: DOWN }
+- extendedWaitUntil: { visible: "Pack, seal and send out", timeout: 15000 }
 - tapOn: "Pack, seal and send out"
 - runFlow:
     file: steps/seal.yaml
@@ -46,15 +45,13 @@ appId: app.yellobox.station
 - tapOn: "More Kadai"
 - tapOn: "More Pressure cooker"
 - takeScreenshot: station-walk-in-form
-- scrollUntilVisible: { element: "Check in", direction: DOWN }
 - tapOn: "Check in"
 - extendedWaitUntil: { visible: "Check in with the customer", timeout: 30000 }
 - tapOn: "Photo of the items"
 - runFlow: steps/photo.yaml
 - extendedWaitUntil: { visible: "Photo saved.", timeout: 60000 }
-- tapOn: "Start washing"
-- extendedWaitUntil: { visible: "Mark as clean", timeout: 15000 }
-- tapOn: "Mark as clean"
+- runFlow: { file: steps/slide.yaml, env: { TITLE: "Slide to start washing" } }
+- runFlow: { file: steps/slide.yaml, env: { TITLE: "Slide to mark as clean" } }
 - extendedWaitUntil: { visible: "Seal and hand back", timeout: 15000 }
 - tapOn: "Seal and hand back"
 - runFlow:

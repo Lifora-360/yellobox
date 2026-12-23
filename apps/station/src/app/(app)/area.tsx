@@ -1,7 +1,6 @@
-import { fetchServiceAreas, supabase, useAuth, useQuery, goBack } from '@yellobox/core';
-import { Button, Card, Field, Notice, Screen, Text, space } from '@yellobox/ui';
+import { fetchServiceAreas, goBack, refreshAll, supabase, useAuth, useQuery } from '@yellobox/core';
+import { Button, Card, Empty, Field, Group, LoadError, Row, Screen, Section, Skeleton, type Message } from '@yellobox/ui';
 import { useState } from 'react';
-import { View } from 'react-native';
 
 /** Areas and pincodes the station serves. Owner only. */
 export default function Area() {
@@ -9,12 +8,15 @@ export default function Area() {
   const areas = useQuery(fetchServiceAreas, []);
   const [name, setName] = useState('');
   const [pin, setPin] = useState('');
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<Message | null>(null);
 
   async function add() {
     if (!name.trim()) return setMsg({ ok: false, text: 'Add the area name.' });
     if (pin && !/^\d{6}$/.test(pin.trim())) return setMsg({ ok: false, text: 'A pincode has 6 digits.' });
+    setBusy(true);
     const { error } = await supabase.from('service_areas').insert({ station_id: profile?.station_id, name: name.trim(), pincode: pin.trim() || null });
+    setBusy(false);
     if (error) return setMsg({ ok: false, text: error.message });
     setMsg({ ok: true, text: `${name.trim()} added.` });
     setName('');
@@ -22,33 +24,29 @@ export default function Area() {
     areas.refresh();
   }
 
-  async function remove(id: string) {
+  async function remove(id: string, label: string) {
     const { error } = await supabase.from('service_areas').delete().eq('id', id);
-    setMsg(error ? { ok: false, text: error.message } : { ok: true, text: 'Removed.' });
+    setMsg(error ? { ok: false, text: error.message } : { ok: true, text: `${label} removed.` });
     areas.refresh();
   }
 
   return (
-    <Screen>
-      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
-      <Text variant="title">Service area</Text>
-      <Text muted>The areas you pick up from. Customers see this list when they book.</Text>
-      {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}
-      <Card>
-        <Field label="Area" value={name} onChangeText={setName} placeholder="East Tambaram" />
-        <Field label="Pincode (optional)" value={pin} onChangeText={setPin} keyboardType="number-pad" placeholder="600059" />
-        <Button title="Add area" icon="add" onPress={add} />
-      </Card>
-      <Card>
-        <Text variant="heading">Areas served</Text>
-        {!areas.loading && !areas.data?.length ? <Text muted>No areas yet.</Text> : null}
+    <Screen title="Service area" subtitle="Where you pick up. Customers see this list when they book." onBack={() => goBack()} onRefresh={refreshAll} message={msg} onMessageClose={() => setMsg(null)}>
+      {areas.error ? <LoadError text={areas.error} onRetry={areas.refresh} /> : null}
+      {areas.loading && !areas.data ? <Skeleton /> : null}
+      {!areas.loading && !areas.error && !areas.data?.length ? <Empty title="No areas yet" body="Add the first area you serve below." /> : null}
+      <Group>
         {(areas.data ?? []).map((a) => (
-          <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-            <Text style={{ flex: 1 }}>{a.pincode ? `${a.name} · ${a.pincode}` : a.name}</Text>
-            <Button title="Remove" kind="secondary" small onPress={() => remove(a.id)} />
-          </View>
+          <Row key={a.id} icon="location-outline" title={a.name} subtitle={a.pincode ?? undefined} right={<Button title="Remove" kind="secondary" small onPress={() => remove(a.id, a.name)} />} />
         ))}
-      </Card>
+      </Group>
+      <Section title="Add an area">
+        <Card>
+          <Field label="Area" value={name} onChangeText={setName} placeholder="East Tambaram" />
+          <Field label="Pincode (optional)" value={pin} onChangeText={setPin} keyboardType="number-pad" maxLength={6} placeholder="600059" />
+          <Button title="Add area" loading={busy} onPress={add} />
+        </Card>
+      </Section>
     </Screen>
   );
 }

@@ -1,46 +1,81 @@
-import { OrderCard, fetchPartnerJobs, useAuth, useOrdersLive, useQuery, type Order, refreshAll } from '@yellobox/core';
-import { Card, Empty, Screen, Text, space } from '@yellobox/ui';
-import { router } from 'expo-router';
-import { View } from 'react-native';
+import { OrderList, OrderTags, SERVICES, UpdatesBell, directionsLink, fetchPartnerJobs, inSentence, pickupWhen, refreshAll, useAuth, useOrdersLive, useQuery, vesselsFor, type Order } from '@yellobox/core';
+import { Button, Crate, Empty, LoadError, Notice, Screen, Section, Skeleton, Text, brand, space } from '@yellobox/ui';
+import * as Location from 'expo-location';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Linking, View } from 'react-native';
+
+const open = (o: Order) => router.push({ pathname: '/job/[id]', params: { id: o.id } });
+const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
+const when = (o: Order) => `${o.pickup_date} ${o.pickup_time ?? (o.slot === 'morning' ? '07:00' : '17:00')}`;
+
+/** True when the phone refuses to share the location, which leaves the customer's map empty. */
+function useLocationBlocked() {
+  const [blocked, setBlocked] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      Location.getForegroundPermissionsAsync().then((p) => setBlocked(!p.granted && !p.canAskAgain), () => {});
+    }, []),
+  );
+  return blocked;
+}
 
 export default function Jobs() {
   const { profile } = useAuth();
   const jobs = useQuery(() => fetchPartnerJobs(profile!.id), [profile?.id]);
   useOrdersLive(jobs.refresh);
-  const list = jobs.data ?? [];
+  const blocked = useLocationBlocked();
+  const list = [...(jobs.data ?? [])].sort((a, b) => when(a).localeCompare(when(b)));
   const pickups = list.filter((o) => o.stage === 'pickup_assigned');
   const toStation = list.filter((o) => o.stage === 'collected');
   const drops = list.filter((o) => o.stage === 'out_for_delivery');
-  const open = (o: Order) => router.push({ pathname: '/job/[id]', params: { id: o.id } });
+  // Clean crates are already on the bike, so they go first; then the earliest pickup.
+  const next = drops[0] ?? pickups[0];
+  const others = (l: Order[]) => l.filter((o) => o.id !== next?.id);
+  const tally = [
+    pickups.length ? many(pickups.length, 'pickup', 'pickups') : null,
+    drops.length ? many(drops.length, 'delivery', 'deliveries') : null,
+    toStation.length ? `${many(toStation.length, 'crate', 'crates')} for the station` : null,
+  ].filter(Boolean).join(', ');
 
   const section = (title: string, orders: Order[]) =>
     orders.length ? (
-      <View style={{ gap: space.sm }}>
-        <Text variant="label" muted>{title}</Text>
-        {orders.map((o) => <OrderCard key={o.id} order={o} audience="team" who={o.address} onPress={() => open(o)} />)}
-      </View>
+      <Section title={title}>
+        <OrderList orders={orders} audience="team" who={(o) => o.address} onOpen={open} />
+      </Section>
     ) : null;
 
   return (
-    <Screen onRefresh={refreshAll}>
-      <Text variant="title">{`Hi ${profile?.full_name?.split(' ')[0] ?? 'there'}`}</Text>
-      <View style={{ flexDirection: 'row', gap: space.md }}>
-        <Card style={{ flex: 1 }}>
-          <Text variant="title">{String(pickups.length)}</Text>
-          <Text variant="small" muted>Pickups to do</Text>
-        </Card>
-        <Card style={{ flex: 1 }}>
-          <Text variant="title">{String(drops.length)}</Text>
-          <Text variant="small" muted>Deliveries to do</Text>
-        </Card>
-      </View>
-      {jobs.error ? <Text muted>{jobs.error}</Text> : null}
-      {!jobs.loading && !list.length ? (
-        <Empty icon="bicycle-outline" title="No jobs right now" body="New pickups and deliveries appear here as soon as the station assigns them." />
+    <Screen title={`Hi ${profile?.full_name?.split(' ')[0] ?? 'there'}`} subtitle={tally || undefined} right={<UpdatesBell />} onRefresh={refreshAll}>
+      {blocked ? (
+        <Notice tone="accent" text="Location is off, so customers can’t see you coming.">
+          <Button title="Open phone settings" kind="secondary" small onPress={() => Linking.openSettings()} />
+        </Notice>
       ) : null}
-      {section('Pickups', pickups)}
+      {jobs.error ? <LoadError text={jobs.error} onRetry={jobs.refresh} /> : null}
+      {jobs.loading && !jobs.data ? <Skeleton rows={3} height={120} /> : null}
+      {!jobs.loading && !jobs.error && !list.length ? (
+        <Empty title="No jobs right now" body="New pickups and deliveries show here as soon as the station gives them to you." />
+      ) : null}
+
+      {next ? (
+        <Crate vessels={next.stage === 'pickup_assigned' ? vesselsFor(next.service) : []} sealed={next.stage !== 'pickup_assigned'} seal={next.delivery_seal}>
+          <View style={{ gap: 4 }}>
+            <Text variant="strong" color={brand.ink}>{next.stage === 'pickup_assigned' ? `Next: pick up ${inSentence(pickupWhen(next))}` : 'Next: deliver'}</Text>
+            <Text variant="title" color={brand.ink}>{next.address}</Text>
+            <Text color={brand.ink}>{`${next.code}, ${SERVICES[next.service].name}`}</Text>
+            <OrderTags order={next} team />
+          </View>
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <Button title="Directions" icon="navigate" kind="secondary" onCrate style={{ flex: 1, paddingHorizontal: space.sm }} onPress={() => Linking.openURL(directionsLink(next.address))} />
+            <Button title="Open job" kind="ink" style={{ flex: 1, paddingHorizontal: space.sm }} onPress={() => open(next)} />
+          </View>
+        </Crate>
+      ) : null}
+
       {section('Take to the station', toStation)}
-      {section('Deliveries', drops)}
+      {section('Deliveries', others(drops))}
+      {section('Pickups', others(pickups))}
     </Screen>
   );
 }

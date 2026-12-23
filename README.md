@@ -8,11 +8,22 @@ Three phone apps (Android and iOS) on one Supabase database.
 | YelloBox Partner | Pickup and delivery partners | `apps/partner` |
 | YelloBox Station | Station staff: owner, admin (manager), station master (counter) | `apps/station` |
 
-Shared code lives in `packages/ui` (colours, type, buttons, cards) and `packages/core`
+Shared code lives in `packages/ui` (colours, type, drawings, buttons, rows) and `packages/core`
 (sign-in, prices, order stages, data). The database is in `supabase/`.
 
 Everyone signs in with their mobile number and a 6-digit code. Each number has one role, and each
 app turns away numbers that belong to another app, so nobody holds more than one kind of access.
+
+## The look
+
+A yellow crate, stainless steel and banyan green. All of it lives in `packages/ui`:
+
+- `theme.ts` has the colours for light and dark mode, spacing, corners and text sizes. Yellow is for the
+  one main action on a screen.
+- The font is Anek Latin (open licence, in `assets/fonts`). Each weight is its own file, so use the
+  `Text` variants and never add `fontWeight`.
+- `art.tsx` draws the logo, the vessels and the `Crate`, which holds the most important thing on a page.
+- `components.tsx` and `controls.tsx` have the page frame, buttons, fields, rows and pickers.
 
 ## 1. Set up Supabase
 

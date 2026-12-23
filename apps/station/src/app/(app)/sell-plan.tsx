@@ -1,5 +1,5 @@
-import { fetchPlans, inr, staffSellPlan, toE164, useQuery, goBack } from '@yellobox/core';
-import { Button, Card, Chips, Field, Notice, Screen, Text } from '@yellobox/ui';
+import { fetchPlans, goBack, inr, staffSellPlan, toE164, useQuery } from '@yellobox/core';
+import { Button, Card, Choice, Field, LoadError, Screen, Section, Segmented, Skeleton, type Message } from '@yellobox/ui';
 import { useState } from 'react';
 
 type Method = 'cash' | 'upi' | 'card';
@@ -10,7 +10,7 @@ export default function SellPlan() {
   const [phone, setPhone] = useState('');
   const [plan, setPlan] = useState<string | null>(null);
   const [method, setMethod] = useState<Method>('cash');
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
   const chosen = (plans.data ?? []).find((p) => p.code === plan);
 
@@ -29,20 +29,26 @@ export default function SellPlan() {
   }
 
   return (
-    <Screen>
-      <Button title="Back" kind="secondary" icon="chevron-back" small onPress={() => goBack()} />
-      <Text variant="title">Sell a plan</Text>
-      <Text muted>Take the payment first, then start the plan here. The customer sees it in their app straight away.</Text>
-      {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}
+    <Screen
+      title="Sell a plan"
+      subtitle="Take the payment first, then start the plan here. The customer sees it in their app straight away."
+      onBack={() => goBack()}
+      message={msg}
+      onMessageClose={() => setMsg(null)}
+      footer={<Button title={chosen ? `Start ${chosen.name} plan` : 'Start plan'} loading={busy} onPress={sell} />}>
       <Card>
         <Field label="Customer’s mobile number" keyboardType="number-pad" maxLength={14} value={phone} onChangeText={setPhone} placeholder="Type 10 digits" hint="For example 98765 43210" />
-        <Text variant="small" muted>Plan</Text>
-        <Chips options={(plans.data ?? []).map((p) => ({ key: p.code, label: `${p.name} ${inr(p.price_inr)}` }))} value={plan} onChange={setPlan} />
-        <Text variant="small" muted>Paid by</Text>
-        <Chips<Method> options={[{ key: 'cash', label: 'Cash' }, { key: 'upi', label: 'UPI' }, { key: 'card', label: 'Card' }]} value={method} onChange={setMethod} />
-        <Button title={chosen ? `Start ${chosen.name} plan` : 'Start plan'} icon="checkmark-circle-outline" loading={busy} onPress={sell} />
       </Card>
-      <Text variant="small" muted>GST is added to the price when it’s switched on in Prices, plans and GST.</Text>
+      <Section title="Which plan?" note="GST is added to these prices when it’s switched on in Prices, plans and GST.">
+        {plans.error ? <LoadError text={plans.error} onRetry={plans.refresh} /> : null}
+        {plans.loading && !plans.data ? <Skeleton /> : null}
+        {(plans.data ?? []).map((p) => (
+          <Choice key={p.code} title={p.name} body={`${p.people}, ${Number(p.kg_per_day)} kg a day for 30 days`} right={inr(p.price_inr)} on={plan === p.code} onPress={() => setPlan(p.code)} />
+        ))}
+      </Section>
+      <Section title="Paid by">
+        <Segmented<Method> options={[{ key: 'cash', label: 'Cash' }, { key: 'upi', label: 'UPI' }, { key: 'card', label: 'Card' }]} value={method} onChange={setMethod} />
+      </Section>
     </Screen>
   );
 }

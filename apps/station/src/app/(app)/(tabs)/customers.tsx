@@ -1,22 +1,23 @@
-import { prettyPhone, staffAddCustomer, staffLinkCustomer, supabase, toE164, useQuery, type Profile, refreshAll } from '@yellobox/core';
-import { Button, Card, Empty, Field, Notice, Pill, Row, Screen, Text } from '@yellobox/ui';
+import { dialable, prettyPhone, refreshAll, staffAddCustomer, staffLinkCustomer, supabase, toE164, useQuery, type Profile } from '@yellobox/core';
+import { Button, Card, Empty, Field, Group, IconButton, LoadError, Pill, Row, Screen, SearchField, Section, Skeleton, space, type Message } from '@yellobox/ui';
 import { useState } from 'react';
+import { Linking, View } from 'react-native';
 
 export default function Customers() {
   const q = useQuery(
     () => supabase.from('profiles').select('*').in('role', ['customer', 'guest']).order('full_name').returns<Profile[]>(),
     [],
   );
-  const [adding, setAdding] = useState(false);
-  const [linking, setLinking] = useState(false);
+  const [form, setForm] = useState<'add' | 'link' | null>(null);
   const [linkPhone, setLinkPhone] = useState('');
   const [linkEmail, setLinkEmail] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Message | null>(null);
   const [search, setSearch] = useState('');
+  const show = (f: typeof form) => { setMsg(null); setForm(f); };
 
   async function add() {
     const e164 = toE164(phone);
@@ -30,7 +31,7 @@ export default function Customers() {
       setName('');
       setPhone('');
       setAddress('');
-      setAdding(false);
+      setForm(null);
       q.refresh();
     }
   }
@@ -46,57 +47,61 @@ export default function Customers() {
     if (r.ok) {
       setLinkPhone('');
       setLinkEmail('');
-      setLinking(false);
+      setForm(null);
       q.refresh();
     }
   }
 
   const term = search.trim().toLowerCase();
-  const list = (q.data ?? []).filter(
-    (c) => c.active && (!term || (c.email ?? '').toLowerCase().includes(term) || (c.full_name ?? '').toLowerCase().includes(term) || (c.phone ?? '').includes(term.replace(/\D/g, '') || '~')),
+  const active = (q.data ?? []).filter((c) => c.active);
+  const list = active.filter(
+    (c) => !term || (c.email ?? '').toLowerCase().includes(term) || (c.full_name ?? '').toLowerCase().includes(term) || (c.phone ?? '').includes(term.replace(/\D/g, '') || '~'),
   );
 
   return (
-    <Screen onRefresh={refreshAll}>
-      <Text variant="title">Customers</Text>
-      {msg ? <Notice tone={msg.ok ? 'success' : 'danger'} text={msg.text} /> : null}
-      {adding ? (
-        <Card>
-          <Text variant="heading">Add a customer</Text>
-          <Field label="Name" value={name} onChangeText={setName} />
-          <Field label="Mobile number" keyboardType="number-pad" maxLength={14} value={phone} onChangeText={setPhone} placeholder="Type 10 digits" hint="For example 98765 43210" />
-          <Field label="Address (optional)" value={address} onChangeText={setAddress} multiline />
-          <Button title="Add customer" icon="person-add-outline" loading={busy} onPress={add} />
-          <Button title="Cancel" kind="secondary" onPress={() => setAdding(false)} />
-        </Card>
+    <Screen title="Customers" subtitle={q.data ? `${active.length} in total` : undefined} onRefresh={refreshAll} message={msg} onMessageClose={() => setMsg(null)}>
+      {form === 'add' ? (
+        <Section title="Add a customer">
+          <Card>
+            <Field label="Name" value={name} onChangeText={setName} />
+            <Field label="Mobile number" keyboardType="number-pad" maxLength={14} value={phone} onChangeText={setPhone} placeholder="Type 10 digits" hint="For example 98765 43210" />
+            <Field label="Address (optional)" value={address} onChangeText={setAddress} multiline />
+            <Button title="Add customer" loading={busy} onPress={add} />
+            <Button title="Cancel" kind="quiet" onPress={() => show(null)} />
+          </Card>
+        </Section>
+      ) : form === 'link' ? (
+        <Section title="Link a Google account" note="For a customer who came to the counter before and now signs in with Google. Their earlier orders and plan move to the Google account. Do this with the customer in front of you.">
+          <Card>
+            <Field label="Mobile number from their visits" keyboardType="number-pad" maxLength={14} value={linkPhone} onChangeText={setLinkPhone} placeholder="Type 10 digits" />
+            <Field label="Gmail address they sign in with" keyboardType="email-address" autoCapitalize="none" autoComplete="email" value={linkEmail} onChangeText={setLinkEmail} placeholder="name@gmail.com" />
+            <Button title="Link" loading={busy} onPress={link} />
+            <Button title="Cancel" kind="quiet" onPress={() => show(null)} />
+          </Card>
+        </Section>
       ) : (
-        <Button title="Add a customer" icon="person-add-outline" onPress={() => { setMsg(null); setLinking(false); setAdding(true); }} />
+        <Group>
+          <Row icon="person-add-outline" title="Add a customer" onPress={() => show('add')} />
+          <Row icon="link-outline" title="Link a Google account" subtitle="Joins counter visits to their app sign-in" onPress={() => show('link')} />
+        </Group>
       )}
-      {linking ? (
-        <Card>
-          <Text variant="heading">Link a Google account</Text>
-          <Text variant="small" muted>For a customer who came to the counter before and now signs in with Google. Their earlier orders and plan move to the Google account. Do this with the customer in front of you.</Text>
-          <Field label="Mobile number from their visits" keyboardType="number-pad" maxLength={14} value={linkPhone} onChangeText={setLinkPhone} placeholder="Type 10 digits" />
-          <Field label="Gmail address they sign in with" keyboardType="email-address" autoCapitalize="none" autoComplete="email" value={linkEmail} onChangeText={setLinkEmail} placeholder="name@gmail.com" />
-          <Button title="Link" icon="link-outline" loading={busy} onPress={link} />
-          <Button title="Cancel" kind="secondary" onPress={() => setLinking(false)} />
-        </Card>
-      ) : !adding ? (
-        <Button title="Link a Google account" icon="link-outline" kind="secondary" onPress={() => { setMsg(null); setLinking(true); }} />
-      ) : null}
-      <Field label="Search" value={search} onChangeText={setSearch} placeholder="Name, mobile or Gmail" />
-      {q.error ? <Text muted>{q.error}</Text> : null}
-      {!q.loading && !list.length ? <Empty icon="people-outline" title={term ? 'No match' : 'No customers yet'} /> : null}
-      {list.map((c) => (
-        <Row
-          key={c.id}
-          icon="person-outline"
-          tone={c.role === 'guest' ? 'info' : 'accent'}
-          title={c.full_name ?? 'No name yet'}
-          subtitle={[prettyPhone(c.phone), c.email, c.area].filter(Boolean).join(' · ')}
-          right={c.role === 'guest' ? <Pill label="Guest" tone="info" /> : undefined}
-        />
-      ))}
+      <View style={{ gap: space.md }}>
+        <SearchField value={search} onChangeText={setSearch} placeholder="Name, mobile or Gmail" />
+        {q.error ? <LoadError text={q.error} onRetry={q.refresh} /> : null}
+        {q.loading && !q.data ? <Skeleton rows={4} /> : null}
+        {!q.loading && !q.error && !list.length ? <Empty title={term ? 'No match' : 'No customers yet'} /> : null}
+        <Group>
+          {list.map((c) => (
+            <Row
+              key={c.id}
+              title={c.full_name?.trim() || 'No name yet'}
+              aside={c.role === 'guest' ? <Pill label="Guest" tone="info" /> : undefined}
+              subtitle={[c.phone ? prettyPhone(c.phone) : null, c.email, c.area].filter(Boolean).join('\n') || 'No contact details'}
+              right={c.phone ? <IconButton icon="call-outline" label={`Call ${c.full_name ?? 'customer'}`} plain onPress={() => Linking.openURL(`tel:${dialable(c.phone!)}`)} /> : undefined}
+            />
+          ))}
+        </Group>
+      </View>
     </Screen>
   );
 }

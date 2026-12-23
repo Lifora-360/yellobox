@@ -1,26 +1,18 @@
-import { Icon, useTheme, type IconName } from '@yellobox/ui';
+import { TabBar, type TabItem } from '@yellobox/ui';
 import { Tabs } from 'expo-router';
 
-const tab = (title: string, icon: IconName) => ({
-  title,
-  tabBarIcon: ({ color }: { color: unknown }) => <Icon name={icon} color={String(color)} />,
-});
+const ITEMS: TabItem[] = [
+  { name: 'index', title: 'Home', icon: 'home-outline', iconOn: 'home' },
+  { name: 'track', title: 'Orders', icon: 'cube-outline', iconOn: 'cube' },
+  { name: 'book', title: 'Book', icon: 'add', iconOn: 'add', main: true },
+  { name: 'plan', title: 'Plan', icon: 'calendar-outline', iconOn: 'calendar' },
+  { name: 'me', title: 'Me', icon: 'person-outline', iconOn: 'person' },
+];
 
 export default function CustomerTabs() {
-  const t = useTheme();
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: t.primary,
-        tabBarInactiveTintColor: t.textMuted,
-        tabBarStyle: { backgroundColor: t.surface, borderTopColor: t.line },
-      }}>
-      <Tabs.Screen name="index" options={tab('Home', 'home-outline')} />
-      <Tabs.Screen name="book" options={tab('Book', 'add-circle-outline')} />
-      <Tabs.Screen name="track" options={tab('Track', 'cube-outline')} />
-      <Tabs.Screen name="plan" options={tab('Plan', 'pricetag-outline')} />
-      <Tabs.Screen name="me" options={tab('Me', 'person-outline')} />
+    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} items={ITEMS} />}>
+      {ITEMS.map((i) => <Tabs.Screen key={i.name} name={i.name} options={{ title: i.title }} />)}
     </Tabs>
   );
 }
