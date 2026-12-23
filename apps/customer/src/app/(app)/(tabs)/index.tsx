@@ -17,7 +17,7 @@ import {
   type Order,
   type ServiceCode,
 } from '@yellobox/core';
-import { Button, Crate, Emblem, LoadError, Pill, Screen, Section, Skeleton, Text, Vessel, brand, radius, space, useTheme } from '@yellobox/ui';
+import { Button, Crate, Emblem, LoadError, Pill, Scene, Screen, Section, Loading, Text, Vessel, brand, radius, space, useTheme } from '@yellobox/ui';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
@@ -59,7 +59,7 @@ export default function Home() {
       }>
       {orders.error ? <LoadError text={orders.error} onRetry={orders.refresh} /> : null}
       {orders.loading && !orders.data ? (
-        <Skeleton rows={1} height={300} />
+        <Loading />
       ) : first ? (
         <Pressable accessibilityRole="button" accessibilityLabel={`${CUSTOMER_HEADLINE[first.stage]}, order ${first.code}. Open`} onPress={() => open(first)}>
           <Crate vessels={vesselsFor(first.service)} sealed={first.stage === 'collected' || first.stage === 'out_for_delivery'} seal={first.stage === 'collected' ? first.pickup_seal : first.delivery_seal} clean={first.stage === 'cleaned'}>
@@ -90,10 +90,13 @@ export default function Home() {
       {plan.plan ? (
         <PlanUsage p={plan} onHome />
       ) : plan.ready && !plan.guest ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/plan')} style={{ backgroundColor: t.surface, borderRadius: radius.lg, padding: space.lg, gap: 2 }}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/plan')} style={{ backgroundColor: t.surface, borderRadius: radius.lg, padding: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <View style={{ flex: 1, gap: 2 }}>
           <Text variant="heading">Wash every day for less</Text>
           <Text muted>{plan.next ? `Your next plan starts ${dayLabel(plan.next.starts_on)}.` : 'A plan covers a pickup a day for 30 days.'}</Text>
           <Text variant="strong" style={{ marginTop: 6, textDecorationLine: 'underline' }}>See plans</Text>
+          </View>
+          <Scene kind="calendar" size={108} />
         </Pressable>
       ) : null}
 

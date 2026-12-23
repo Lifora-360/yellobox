@@ -184,7 +184,7 @@ export default function Book() {
 
   // The footer is the crate itself: each item added drops into it.
   const footer = (
-    <Crate square size={58} vessels={count ? vesselsFor(service, counted) : []} bodyStyle={{ marginHorizontal: 0, paddingTop: 10, paddingBottom: 12, gap: space.sm }} style={{ backgroundColor: t.bg }}>
+    <Crate square size={46} vessels={count ? vesselsFor(service, counted) : []} bodyStyle={{ marginHorizontal: 0, paddingTop: 10, paddingBottom: 12, gap: space.sm }} style={{ backgroundColor: t.bg }}>
       {error ? <Text variant="strong" color="#8A1F0B">{error}</Text> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
         <View style={{ flex: 1 }}>
@@ -201,6 +201,7 @@ export default function Book() {
       key={step}
       title={STEPS[step]}
       onBack={step ? () => { setError(null); setStep(step - 1); } : undefined}
+      busy={busy && 'Booking your pickup'}
       crateFooter
       footer={footer}>
       <StepBar total={3} now={step} color={t.primary} track={t.surfaceAlt} />

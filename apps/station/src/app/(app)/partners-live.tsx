@@ -1,5 +1,5 @@
 import { ago, dialable, fetchPartnerLocations, goBack, mapsLink, refreshAll, supabase, useAuth, useLocationsLive, useQuery, type Profile } from '@yellobox/core';
-import { Empty, Group, IconButton, LoadError, Row, Screen, Skeleton } from '@yellobox/ui';
+import { Empty, Group, IconButton, LoadError, Row, Scene, Screen, Loading } from '@yellobox/ui';
 import { useCallback } from 'react';
 import { Linking } from 'react-native';
 
@@ -19,8 +19,8 @@ export default function PartnersLive() {
   return (
     <Screen title="Partners on the road" subtitle="Partners share their location while they have a job and the app is open." onBack={() => goBack()} onRefresh={refreshAll}>
       {locs.error ? <LoadError text={locs.error} onRetry={locs.refresh} /> : null}
-      {locs.loading && !locs.data ? <Skeleton rows={2} /> : null}
-      {!locs.loading && !locs.error && !list.length ? <Empty title="Nobody on the road" body="A partner shows here once they have a pickup or delivery." /> : null}
+      {locs.loading && !locs.data ? <Loading /> : null}
+      {!locs.loading && !locs.error && !list.length ? <Empty art={<Scene kind="scooter" size={170} />} title="Nobody on the road" body="A partner shows here once they have a pickup or delivery." /> : null}
       <Group>
         {list.map((l) => {
           const p = who.get(l.partner_id);

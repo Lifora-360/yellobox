@@ -1,5 +1,5 @@
 import { SERVICES, fetchMyOrders, fetchMySubscriptions, fetchPlans, fetchSettings, inr, isoDay, round1, useAuth, useQuery, type Order, type Plan, type Subscription } from '@yellobox/core';
-import { Button, Card, Gauge, Text, space, useTheme } from '@yellobox/ui';
+import { Button, Card, Scene, Text, WaterCrate, space, useTheme } from '@yellobox/ui';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -49,13 +49,15 @@ function Meter({ label, used, limit, unit }: { label: string; used: number; limi
   const t = useTheme();
   const over = used > limit;
   return (
-    <View style={{ flex: 1, gap: 6 }}>
+    <View style={{ flex: 1, gap: space.sm }}>
       <Text variant="small" muted>{label}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5 }}>
-        <Text variant="number" color={over ? t.danger : t.text}>{String(round1(used))}</Text>
-        <Text muted>{`of ${round1(limit)}${unit ? ' ' + unit : ''}`}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <WaterCrate value={limit ? used / limit : 0} over={over} />
+        <View style={{ flexShrink: 1 }}>
+          <Text variant="number" color={over ? t.danger : t.text}>{String(round1(used))}</Text>
+          <Text variant="small" muted>{`of ${round1(limit)}${unit ? ' ' + unit : ''}`}</Text>
+        </View>
       </View>
-      <Gauge value={limit ? used / limit : 0} color={over ? t.danger : t.primary} track={t.surfaceAlt} />
     </View>
   );
 }
@@ -69,9 +71,12 @@ export function PlanUsage({ p, onHome }: { p: PlanState; onHome?: boolean }) {
   const ends = new Date(p.sub.ends_on + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long' });
   return (
     <Card>
-      <View>
-        <Text variant="heading">{`${p.plan.name} plan`}</Text>
-        <Text muted>{`${p.daysLeft} day${p.daysLeft === 1 ? '' : 's'} left, ends ${ends}`}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <View style={{ flex: 1 }}>
+          <Text variant="heading">{`${p.plan.name} plan`}</Text>
+          <Text muted>{`${p.daysLeft} day${p.daysLeft === 1 ? '' : 's'} left, ends ${ends}`}</Text>
+        </View>
+        <Scene kind="calendar" size={92} />
       </View>
       <View style={{ flexDirection: 'row', gap: space.xl }}>
         <Meter label="Weight today" used={p.kgToday} limit={kgLimit} unit="kg" />

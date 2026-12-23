@@ -23,7 +23,7 @@ import {
   vesselsFor,
 } from '@yellobox/core';
 import { EvidenceCamera, SealScanner } from '@yellobox/core/src/camera';
-import { Button, Card, Crate, Empty, Field, Line, Screen, Section, Skeleton, Step, Text, brand, space, type Message } from '@yellobox/ui';
+import { Button, Card, Crate, Empty, Field, Line, Screen, Section, Loading, Step, Text, brand, space, type Message } from '@yellobox/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, View } from 'react-native';
@@ -59,7 +59,7 @@ export default function Job() {
   if (!o) {
     return (
       <Screen onBack={() => goBack()} onRefresh={refreshAll}>
-        {order.loading ? <Skeleton rows={3} height={150} /> : <Empty title="Not your job any more" body="The station gave this one to someone else, or it’s finished." />}
+        {order.loading ? <Loading /> : <Empty title="Not your job any more" body="The station gave this one to someone else, or it’s finished." />}
       </Screen>
     );
   }
@@ -78,8 +78,7 @@ export default function Job() {
   // ---- full-screen steps
   if (mode.kind === 'photo') {
     return (
-      <Screen title={mode.photoKind === 'pickup' ? 'Photo of the vessels' : 'Photo at the door'}>
-        {busy ? <Text muted>Uploading…</Text> : null}
+      <Screen busy={busy && 'Saving the photo'} title={mode.photoKind === 'pickup' ? 'Photo of the vessels' : 'Photo at the door'}>
         <EvidenceCamera
           hint={mode.photoKind === 'pickup' ? 'Show all the items laid out before they go in the crate.' : 'Show the sealed crate with the seal visible.'}
           onCancel={() => setMode({ kind: 'view' })}
@@ -96,7 +95,7 @@ export default function Job() {
 
   if (mode.kind === 'damage') {
     return (
-      <Screen title="Record damage" subtitle="So nobody is blamed for it later.">
+      <Screen busy={busy && 'Saving the photo'} title="Record damage" subtitle="So nobody is blamed for it later.">
         <Field label="Which item" value={dItem} onChangeText={setDItem} placeholder="Kadai" />
         <Field label="What’s wrong" value={dNote} onChangeText={setDNote} placeholder="Handle loose, dent on rim" />
         {dItem.trim() && dNote.trim() ? (
@@ -120,7 +119,6 @@ export default function Job() {
             <Button title="Cancel" kind="quiet" onPress={() => setMode({ kind: 'view' })} />
           </>
         )}
-        {busy ? <Text muted>Uploading…</Text> : null}
       </Screen>
     );
   }
@@ -128,6 +126,7 @@ export default function Job() {
   if (mode.kind === 'seal') {
     return (
       <Screen
+        busy={busy && 'Checking the seal'}
         title={isPickup ? 'Seal the crate' : 'Check the seal'}
         subtitle={isPickup ? 'Fix a new seal on the crate and scan it.' : `Scan the seal on the crate. It should be ${o.delivery_seal}.`}>
         <SealScanner
@@ -139,7 +138,6 @@ export default function Job() {
             done(r.ok, r.message);
           }}
         />
-        {busy ? <Text muted>Checking…</Text> : null}
       </Screen>
     );
   }

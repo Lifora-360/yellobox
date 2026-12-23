@@ -1,5 +1,5 @@
 import { OrderList, STAFF_LABEL, fetchPartners, fetchStationOrders, pickupLate, refreshAll, useAuth, useOrdersLive, useQuery, type Order, type Stage } from '@yellobox/core';
-import { Button, Chips, Empty, LoadError, Notice, Screen, SearchField, Section, Skeleton } from '@yellobox/ui';
+import { Button, Chips, Empty, LoadError, Notice, Screen, SearchField, Section, Loading } from '@yellobox/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 
@@ -58,7 +58,7 @@ export default function Orders() {
         onChange={setLane}
       />
       {orders.error ? <LoadError text={orders.error} onRetry={orders.refresh} /> : null}
-      {orders.loading && !orders.data ? <Skeleton rows={4} height={96} /> : null}
+      {orders.loading && !orders.data ? <Loading /> : null}
       {flagged.length ? (
         <Section title="Look at these first">
           <OrderList orders={flagged} audience="team" who={who} onOpen={open} />

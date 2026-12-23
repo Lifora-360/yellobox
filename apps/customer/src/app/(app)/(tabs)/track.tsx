@@ -1,5 +1,5 @@
 import { OrderList, fetchMyOrders, refreshAll, useOrdersLive, useQuery, type Order } from '@yellobox/core';
-import { Button, Empty, LoadError, Screen, Section, Skeleton } from '@yellobox/ui';
+import { Button, Empty, LoadError, Scene, Screen, Section, Loading } from '@yellobox/ui';
 import { router } from 'expo-router';
 
 export default function Track() {
@@ -13,9 +13,9 @@ export default function Track() {
   return (
     <Screen title="Your orders" onRefresh={refreshAll}>
       {orders.error ? <LoadError text={orders.error} onRetry={orders.refresh} /> : null}
-      {orders.loading && !orders.data ? <Skeleton rows={4} /> : null}
+      {orders.loading && !orders.data ? <Loading /> : null}
       {!orders.loading && !orders.error && !all.length ? (
-        <Empty title="No orders yet" body="Book a pickup and follow it here, step by step." action={<Button title="Book a pickup" onPress={() => router.push('/book')} />} />
+        <Empty art={<Scene kind="door" size={150} />} title="No orders yet" body="Book a pickup and follow it here, step by step." action={<Button title="Book a pickup" onPress={() => router.push('/book')} />} />
       ) : null}
       {active.length ? <Section title="On the move"><OrderList orders={active} audience="customer" onOpen={open} /></Section> : null}
       {past.length ? <Section title="Past orders"><OrderList orders={past} audience="customer" onOpen={open} /></Section> : null}

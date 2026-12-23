@@ -1,4 +1,4 @@
-import { TabBar, type TabItem } from '@yellobox/ui';
+import { GlassTabs, type TabItem } from '@yellobox/ui';
 import { Tabs } from 'expo-router';
 
 const ITEMS: TabItem[] = [
@@ -11,7 +11,12 @@ const ITEMS: TabItem[] = [
 
 export default function CustomerTabs() {
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} items={ITEMS} />}>
+    <Tabs
+      screenOptions={{ headerShown: false }}
+      tabBar={() => null}
+      screenLayout={({ children, route, navigation }) => (
+        <GlassTabs items={ITEMS} current={route.name} navigation={navigation}>{children}</GlassTabs>
+      )}>
       {ITEMS.map((i) => <Tabs.Screen key={i.name} name={i.name} options={{ title: i.title }} />)}
     </Tabs>
   );

@@ -1,5 +1,5 @@
 import { dayLabel, fetchClosures, goBack, isoDay, refreshAll, supabase, useAuth, useQuery } from '@yellobox/core';
-import { Button, Card, Field, Group, LoadError, Row, Screen, Section, Skeleton, Text, type Message } from '@yellobox/ui';
+import { Button, Card, Field, Group, LoadError, Row, Screen, Section, Loading, Text, type Message } from '@yellobox/ui';
 import { useState } from 'react';
 
 import { MonthPicker } from '../../components/MonthPicker';
@@ -44,7 +44,7 @@ export default function Holidays() {
         </Card>
       </Section>
       <Section title="Coming up">
-        {closures.loading && !closures.data ? <Skeleton rows={2} height={64} /> : null}
+        {closures.loading && !closures.data ? <Loading /> : null}
         {closures.data && !list.length ? <Text muted>No closures planned.</Text> : null}
         <Group>
           {list.map((c) => (

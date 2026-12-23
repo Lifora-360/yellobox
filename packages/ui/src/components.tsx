@@ -19,9 +19,11 @@ import {
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Vessel, type VesselKind } from './art';
+import { CrateBase, Vessel, type VesselKind } from './art';
 import { buzz } from './haptics';
 import { Text } from './text';
+import { LoadingWindow } from './loader';
+import { useMenuSpace } from './tabbar';
 import { brand, font, radius, space, type as typeScale, useTheme } from './theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -62,6 +64,7 @@ export type Message = { ok: boolean; text: string };
  *   onRefresh  pull to refresh, plus a refresh button beside the title
  *   footer     stays at the bottom while the page scrolls: the page's main action goes here
  *   message    slides in from the top wherever the page is scrolled to
+ *   busy       what the app is doing right now: shows the loading window and holds taps until it's done
  */
 export function Screen({
   children,
@@ -75,6 +78,7 @@ export function Screen({
   crateFooter,
   message,
   onMessageClose,
+  busy,
   style,
 }: {
   children: ReactNode;
@@ -90,10 +94,12 @@ export function Screen({
   crateFooter?: boolean;
   message?: Message | null;
   onMessageClose?: () => void;
+  busy?: string | false | null;
   style?: StyleProp<ViewStyle>;
 }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const menu = useMenuSpace();
   const [refreshing, setRefreshing] = useState(false);
   const refresh = useCallback(async () => {
     if (!onRefresh) return;
@@ -123,7 +129,7 @@ export function Screen({
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView
-        contentContainerStyle={[{ paddingTop: insets.top + space.md, paddingHorizontal: space.lg, paddingBottom: space.xxl + (footer ? 0 : insets.bottom), gap: space.xl }, style]}
+        contentContainerStyle={[{ paddingTop: insets.top + space.md, paddingHorizontal: space.lg, paddingBottom: footer ? space.xxl : (menu || insets.bottom) + space.xxl, gap: space.xl }, style]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[t.onAccent]} progressBackgroundColor={t.accent} tintColor={t.text} progressViewOffset={insets.top} /> : undefined}>
@@ -143,12 +149,20 @@ export function Screen({
         ) : null}
         {children}
       </ScrollView>
-      {footer && crateFooter ? footer : footer ? (
-        <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.md), backgroundColor: t.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line, gap: space.sm }}>
+      {footer && crateFooter ? (
+        <>
+          {footer}
+          <CrateBase height={Math.max(0, menu - 10)} />
+        </>
+      ) : footer ? (
+        <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: menu ? menu + space.xs : Math.max(insets.bottom, space.md), backgroundColor: t.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line, gap: space.sm }}>
           {footer}
         </View>
       ) : null}
+      {/* Keeps the phone's clock and icons readable when the page scrolls under them. */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: t.bg, opacity: 0.92 }} />
       {message ? <Toast key={message.text} message={message} top={insets.top + space.sm} onClose={onMessageClose} /> : null}
+      {busy ? <LoadingWindow label={busy} /> : null}
     </KeyboardAvoidingView>
   );
 }
@@ -435,32 +449,16 @@ export function Notice({ tone = 'info', text, children }: { tone?: 'info' | 'suc
   );
 }
 
-export function Empty({ vessels = ['plate', 'tumbler'], title, body, action }: { vessels?: VesselKind[]; title: string; body?: string; action?: ReactNode }) {
+export function Empty({ vessels = ['plate', 'tumbler'], art, title, body, action }: { vessels?: VesselKind[]; /** A drawing in place of the vessels */ art?: ReactNode; title: string; body?: string; action?: ReactNode }) {
   return (
     <View style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.xxl }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginBottom: space.sm, opacity: 0.9 }}>
-        {vessels.map((v, i) => <View key={v + i} style={{ marginLeft: i ? -10 : 0 }}><Vessel kind={v} size={i % 2 ? 52 : 72} /></View>)}
+        {art ?? vessels.map((v, i) => <View key={v + i} style={{ marginLeft: i ? -10 : 0 }}><Vessel kind={v} size={i % 2 ? 52 : 72} /></View>)}
       </View>
       <Text variant="heading" style={{ textAlign: 'center' }}>{title}</Text>
       {body ? <Text muted style={{ textAlign: 'center', maxWidth: 290 }}>{body}</Text> : null}
       {action ? <View style={{ marginTop: space.sm }}>{action}</View> : null}
     </View>
-  );
-}
-
-/** Grey shapes in the place of content that is still loading. */
-export function Skeleton({ rows = 3, height = 76 }: { rows?: number; height?: number }) {
-  const t = useTheme();
-  const still = useReducedMotion();
-  const o = useSharedValue(1);
-  useEffect(() => {
-    if (!still) o.value = withRepeat(withTiming(0.45, { duration: 800 }), -1, true);
-  }, [still, o]);
-  const a = useAnimatedStyle(() => ({ opacity: o.value }));
-  return (
-    <Animated.View accessibilityLabel="Loading" style={[{ gap: space.sm }, a]}>
-      {Array.from({ length: rows }, (_, i) => <View key={i} style={{ height, borderRadius: radius.lg, backgroundColor: t.surfaceAlt }} />)}
-    </Animated.View>
   );
 }
 

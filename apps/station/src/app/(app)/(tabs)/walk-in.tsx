@@ -65,7 +65,7 @@ export default function WalkIn() {
   }
 
   const footer = (
-    <Crate square size={58} vessels={count ? vesselsFor(service, counted) : []} bodyStyle={{ marginHorizontal: 0, paddingTop: 10, paddingBottom: 12, gap: space.sm }} style={{ backgroundColor: t.bg }}>
+    <Crate square size={46} vessels={count ? vesselsFor(service, counted) : []} bodyStyle={{ marginHorizontal: 0, paddingTop: 10, paddingBottom: 12, gap: space.sm }} style={{ backgroundColor: t.bg }}>
       {error ? <Text variant="strong" color="#8A1F0B">{error}</Text> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
         <View style={{ flex: 1 }}>
@@ -78,7 +78,7 @@ export default function WalkIn() {
   );
 
   return (
-    <Screen title="Walk-in counter" subtitle="For a customer who brings their vessels to the station." crateFooter footer={footer}>
+    <Screen title="Walk-in counter" subtitle="For a customer who brings their vessels to the station." busy={busy && 'Checking in'} crateFooter footer={footer}>
       <Card>
         <Field label="Mobile number" keyboardType="number-pad" maxLength={16} value={phone} onChangeText={(v) => { setPhone(v); setError(null); }} placeholder="Type 10 digits" hint="New numbers are added as customers." />
         <Field label="Name" value={name} onChangeText={setName} />

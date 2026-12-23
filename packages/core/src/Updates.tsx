@@ -1,4 +1,4 @@
-import { Button, Empty, Group, IconButton, LoadError, Screen, Skeleton, Text, space, useTheme } from '@yellobox/ui';
+import { Button, Empty, Group, IconButton, LoadError, Screen, Loading, Text, space, useTheme } from '@yellobox/ui';
 import { router, type Href } from 'expo-router';
 import { useCallback } from 'react';
 import { Pressable, View } from 'react-native';
@@ -35,7 +35,7 @@ export function UpdatesScreen({ orderPath }: { orderPath: '/order/[id]' | '/job/
         <Button title="Mark all as read" kind="secondary" small onPress={async () => { await markAllRead(profile.id); notes.refresh(); }} />
       ) : null}
       {notes.error ? <LoadError text={notes.error} onRetry={notes.refresh} /> : null}
-      {notes.loading && !notes.data ? <Skeleton /> : null}
+      {notes.loading && !notes.data ? <Loading /> : null}
       {!notes.loading && !notes.error && !list.length ? <Empty title="No updates yet" body="You hear about each step of an order here." /> : null}
       <Group>
         {list.map((n) => (
