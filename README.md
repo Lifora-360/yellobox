@@ -25,6 +25,12 @@ A yellow crate, stainless steel and banyan green. All of it lives in `packages/u
 - `art.tsx` draws the logo, the vessels and the `Crate`, which holds the most important thing on a page.
 - `components.tsx` and `controls.tsx` have the page frame, buttons, fields, rows and pickers.
 
+- **Glass menu**: `GlassTabs` floats over each tab's page and blurs it (`expo-blur`). Phones older than Android 12
+  get a nearly solid menu, because blur is slow there. `Screen` leaves room for it by itself.
+- **Loading**: `<Loading />` where content will appear, and `busy="Saving the photo"` on `Screen` while something is
+  being sent. Both show the crate loader, so don't add spinners to pages.
+- **Scenes** (`scenes.tsx`): scooter, wash, calendar, map and door, for cards and empty pages.
+
 ## 1. Set up Supabase
 
 1. Create a project at supabase.com (region: Mumbai).

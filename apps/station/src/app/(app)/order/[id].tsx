@@ -39,7 +39,7 @@ import {
   type Stage,
 } from '@yellobox/core';
 import { EvidenceCamera, SealScanner } from '@yellobox/core/src/camera';
-import { Button, Card, Chips, Crate, Empty, Field, Group, IconButton, Line, Notice, Pill, Rating, Row, Screen, Section, Skeleton, SlideToConfirm, Text, brand, space, type Message } from '@yellobox/ui';
+import { Button, Card, Chips, Crate, Empty, Field, Group, IconButton, Line, Notice, Pill, Rating, Row, Screen, Section, Loading, SlideToConfirm, Text, brand, space, type Message } from '@yellobox/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, View } from 'react-native';
@@ -92,7 +92,7 @@ export default function StationOrder() {
   if (!o) {
     return (
       <Screen onBack={() => goBack()} onRefresh={refreshAll}>
-        {order.loading ? <Skeleton rows={3} height={150} /> : <Empty title="Order not found" body="Go back and pick it from the list again." />}
+        {order.loading ? <Loading /> : <Empty title="Order not found" body="Go back and pick it from the list again." />}
       </Screen>
     );
   }
@@ -114,6 +114,7 @@ export default function StationOrder() {
     const receiving = mode.kind === 'receive';
     return (
       <Screen
+        busy={busy && 'Checking the seal'}
         title={receiving ? 'Check the pickup seal' : mode.kind === 'handback' ? 'Seal and hand back' : 'Seal the clean crate'}
         subtitle={receiving ? `Scan the seal on the crate. It should be ${o.pickup_seal}.` : 'Fix a new seal on the packed crate and scan it.'}>
         <SealScanner
@@ -122,14 +123,13 @@ export default function StationOrder() {
             run(receiving ? stationReceive(o.id, code, Number(weight) || undefined) : mode.kind === 'handback' ? stationHandBack(o.id, code) : stationDispatch(o.id, code))
           }
         />
-        {busy ? <Text muted>Checking…</Text> : null}
       </Screen>
     );
   }
 
   if (mode.kind === 'damage') {
     return (
-      <Screen title="Record damage" subtitle="Before washing, so the customer knows it was already there.">
+      <Screen busy={busy && 'Saving the photo'} title="Record damage" subtitle="Before washing, so the customer knows it was already there.">
         <Field label="Which item" value={dItem} onChangeText={setDItem} placeholder="Kadai" />
         <Field label="What’s wrong" value={dNote} onChangeText={setDNote} placeholder="Handle loose, dent on rim" />
         {dItem.trim() && dNote.trim() ? (
@@ -155,14 +155,13 @@ export default function StationOrder() {
             <Button title="Cancel" kind="quiet" onPress={() => setMode({ kind: 'view' })} />
           </>
         )}
-        {busy ? <Text muted>Uploading…</Text> : null}
       </Screen>
     );
   }
 
   if (mode.kind === 'photo') {
     return (
-      <Screen title={PHOTO_TITLE[mode.photoKind] ?? 'Take a photo'}>
+      <Screen busy={busy && 'Saving the photo'} title={PHOTO_TITLE[mode.photoKind] ?? 'Take a photo'}>
         <EvidenceCamera
           onCancel={() => setMode({ kind: 'view' })}
           onTaken={async (uri) => {
@@ -174,7 +173,6 @@ export default function StationOrder() {
             refresh();
           }}
         />
-        {busy ? <Text muted>Uploading…</Text> : null}
       </Screen>
     );
   }

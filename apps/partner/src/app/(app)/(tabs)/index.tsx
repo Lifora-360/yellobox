@@ -1,5 +1,5 @@
 import { OrderList, OrderTags, SERVICES, UpdatesBell, directionsLink, fetchPartnerJobs, inSentence, pickupWhen, refreshAll, useAuth, useOrdersLive, useQuery, vesselsFor, type Order } from '@yellobox/core';
-import { Button, Crate, Empty, LoadError, Notice, Screen, Section, Skeleton, Text, brand, space } from '@yellobox/ui';
+import { Button, Crate, Empty, LoadError, Notice, Scene, Screen, Section, Loading, Text, brand, space } from '@yellobox/ui';
 import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -53,9 +53,9 @@ export default function Jobs() {
         </Notice>
       ) : null}
       {jobs.error ? <LoadError text={jobs.error} onRetry={jobs.refresh} /> : null}
-      {jobs.loading && !jobs.data ? <Skeleton rows={3} height={120} /> : null}
+      {jobs.loading && !jobs.data ? <Loading /> : null}
       {!jobs.loading && !jobs.error && !list.length ? (
-        <Empty title="No jobs right now" body="New pickups and deliveries show here as soon as the station gives them to you." />
+        <Empty art={<Scene kind="scooter" size={170} />} title="No jobs right now" body="New pickups and deliveries show here as soon as the station gives them to you." />
       ) : null}
 
       {next ? (

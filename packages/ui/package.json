@@ -8,15 +8,16 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
-    "react": "*",
-    "react-native": "*",
-    "expo-image": "*",
-    "react-native-safe-area-context": "*",
     "@expo/vector-icons": "*",
+    "expo-blur": "*",
     "expo-font": "*",
     "expo-haptics": "*",
-    "react-native-svg": "*",
+    "expo-image": "*",
+    "react": "*",
+    "react-native": "*",
+    "react-native-gesture-handler": "*",
     "react-native-reanimated": "*",
-    "react-native-gesture-handler": "*"
+    "react-native-safe-area-context": "*",
+    "react-native-svg": "*"
   }
 }

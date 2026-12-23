@@ -201,6 +201,7 @@ export default function Book() {
       key={step}
       title={STEPS[step]}
       onBack={step ? () => { setError(null); setStep(step - 1); } : undefined}
+      busy={busy && 'Booking your pickup'}
       crateFooter
       footer={footer}>
       <StepBar total={3} now={step} color={t.primary} track={t.surfaceAlt} />

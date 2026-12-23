@@ -1,5 +1,5 @@
 import { SERVICES, dayLabel, fetchCustomerPlanReport, fetchPartnerReport, fetchReport, goBack, inr, isoDay, prettyPhone, refreshAll, round1, useQuery, type CustomerPlanRow, type PartnerRow, type ServiceCode } from '@yellobox/core';
-import { Button, Card, Chips, Crate, Empty, Gauge, Line, LoadError, Pill, Rating, Screen, SearchField, Section, Segmented, Skeleton, Text, brand, space, useTheme, type Tone } from '@yellobox/ui';
+import { Button, Card, Chips, Crate, Empty, Gauge, Line, LoadError, Pill, Rating, Screen, SearchField, Section, Segmented, Loading, Text, brand, space, useTheme, type Tone } from '@yellobox/ui';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -73,7 +73,7 @@ function Overview({ from, to }: { from: string; to: string }) {
   const r = useQuery(() => fetchReport(from, to), [from, to]);
   const d = r.data;
   if (r.error) return <LoadError text={r.error} onRetry={r.refresh} />;
-  if (!d) return <Skeleton rows={3} height={130} />;
+  if (!d) return <Loading />;
   const services = (Object.keys(SERVICES) as ServiceCode[]).map((c) => ({ c, n: Number(d.by_service[c] ?? 0) })).sort((a, b) => b.n - a.n);
   const most = Math.max(1, ...services.map((x) => x.n));
   return (
@@ -138,7 +138,7 @@ function Customers() {
       <Chips options={[{ key: 'all', label: 'All', count: r.data?.length ?? 0 }, { key: 'renew', label: 'To renew', count: due }]} value={only} onChange={setOnly} />
       <SearchField value={search} onChangeText={setSearch} placeholder="Name, mobile or Gmail" />
       {r.error ? <LoadError text={r.error} onRetry={r.refresh} /> : null}
-      {r.loading && !r.data ? <Skeleton rows={3} height={150} /> : null}
+      {r.loading && !r.data ? <Loading /> : null}
       {!r.loading && !r.error && !rows.length ? <Empty title="No customers here" /> : null}
       {rows.map((c) => (
         <Card key={c.customer_id} style={{ gap: space.md }}>
@@ -173,7 +173,7 @@ function Partners({ from, to, defaultGroup }: { from: string; to: string; defaul
   return (
     <>
       {r.error ? <LoadError text={r.error} onRetry={r.refresh} /> : null}
-      {r.loading && !r.data ? <Skeleton rows={2} height={180} /> : null}
+      {r.loading && !r.data ? <Loading /> : null}
       {!r.loading && !r.error && !(r.data ?? []).length ? <Empty title="No partners yet" body="Add them from More, Partners." /> : null}
       {(r.data ?? []).map((p: PartnerRow) => {
         const pending = [

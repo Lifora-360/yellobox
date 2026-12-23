@@ -20,7 +20,7 @@ appId: app.yellobox.customer
 - takeScreenshot: customer-track
 - tapOn: "Me"
 - extendedWaitUntil: { visible: "Mobile number", timeout: 15000 }
-- scrollUntilVisible: { element: "Save", direction: DOWN }
+- scrollUntilVisible: { element: "Save", direction: DOWN, centerElement: true }
 - tapOn: "Save"
 - extendedWaitUntil: { visible: "Saved", timeout: 15000 }
 - takeScreenshot: customer-me

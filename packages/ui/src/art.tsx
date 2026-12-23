@@ -315,6 +315,16 @@ export function Crate({
   );
 }
 
+/** Carries a crate at the bottom of the page on down behind the glass menu. */
+export function CrateBase({ height }: { height: number }) {
+  return height ? (
+    <View style={{ height, flexDirection: 'row', justifyContent: 'space-between', backgroundColor: brand.crate }}>
+      <View style={styles.rib} />
+      <View style={styles.rib} />
+    </View>
+  ) : null;
+}
+
 const styles = StyleSheet.create({
   vessels: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end' },
   lid: { height: 14, marginHorizontal: 14, borderTopLeftRadius: 10, borderTopRightRadius: 10, backgroundColor: brand.crateDeep },

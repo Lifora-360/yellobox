@@ -1,5 +1,5 @@
 import { dialable, prettyPhone, refreshAll, staffAddCustomer, staffLinkCustomer, supabase, toE164, useQuery, type Profile } from '@yellobox/core';
-import { Button, Card, Empty, Field, Group, IconButton, LoadError, Pill, Row, Screen, SearchField, Section, Skeleton, space, type Message } from '@yellobox/ui';
+import { Button, Card, Empty, Field, Group, IconButton, LoadError, Pill, Row, Screen, SearchField, Section, Loading, space, type Message } from '@yellobox/ui';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
@@ -88,7 +88,7 @@ export default function Customers() {
       <View style={{ gap: space.md }}>
         <SearchField value={search} onChangeText={setSearch} placeholder="Name, mobile or Gmail" />
         {q.error ? <LoadError text={q.error} onRetry={q.refresh} /> : null}
-        {q.loading && !q.data ? <Skeleton rows={4} /> : null}
+        {q.loading && !q.data ? <Loading /> : null}
         {!q.loading && !q.error && !list.length ? <Empty title={term ? 'No match' : 'No customers yet'} /> : null}
         <Group>
           {list.map((c) => (

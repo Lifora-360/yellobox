@@ -10,7 +10,7 @@ appId: app.yellobox.station
     env: { PHONE: "9000000003", NAME: station }
 - extendedWaitUntil: { visible: "Orders", timeout: 30000 }
 - takeScreenshot: station-orders
-- scrollUntilVisible: { element: "${output.code}.*", direction: DOWN, timeout: 30000 }
+- scrollUntilVisible: { element: "${output.code}.*", direction: DOWN, timeout: 30000, centerElement: true }
 - tapOn: "${output.code}.*"
 - extendedWaitUntil: { visible: "Assign a pickup partner", timeout: 15000 }
 - tapOn: "Test Partner"
@@ -45,23 +45,23 @@ appId: app.yellobox.station
 - waitForAnimationToEnd
 - takeScreenshot: station-reports-partners
 - back
-- scrollUntilVisible: { element: "Partners", direction: DOWN, timeout: 15000 }
+- scrollUntilVisible: { element: "Partners", direction: DOWN, timeout: 15000, centerElement: true }
 - tapOn: "Partners"
 - extendedWaitUntil: { visible: "Pickup and delivery partners.*", timeout: 15000 }
 - takeScreenshot: station-team
 - back
-- scrollUntilVisible: { element: "Station masters", direction: DOWN, timeout: 15000 }
+- scrollUntilVisible: { element: "Station masters", direction: DOWN, timeout: 15000, centerElement: true }
 - tapOn: "Station masters"
 - extendedWaitUntil: { visible: "They receive crates.*", timeout: 15000 }
 - takeScreenshot: station-station-masters
 - back
-- scrollUntilVisible: { element: "Owners and admins", direction: DOWN, timeout: 15000 }
+- scrollUntilVisible: { element: "Owners and admins", direction: DOWN, timeout: 15000, centerElement: true }
 - tapOn: "Owners and admins"
 - extendedWaitUntil: { visible: "They run the station.*", timeout: 15000 }
 - scrollUntilVisible: { element: "Only an owner can add.*", direction: DOWN, timeout: 15000 }
 - takeScreenshot: station-owners-admins
 - back
-- scrollUntilVisible: { element: "Holidays", direction: DOWN, timeout: 15000 }
+- scrollUntilVisible: { element: "Holidays", direction: DOWN, timeout: 15000, centerElement: true }
 - tapOn: "Holidays"
 - extendedWaitUntil: { visible: "Close a day", timeout: 15000 }
 - takeScreenshot: station-holidays

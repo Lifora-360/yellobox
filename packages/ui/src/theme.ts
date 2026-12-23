@@ -111,3 +111,16 @@ export const type = {
 export function useTheme(): Palette {
   return useColorScheme() === 'dark' ? dark : light;
 }
+
+/**
+ * Frosted glass, for things that float over the page: the menu and the loading window.
+ * The fill is strong enough that the words on it stay readable over a yellow crate.
+ */
+const glass = {
+  light: { tint: 'light', blur: 60, fill: 'rgba(255,255,255,0.62)', solid: 'rgba(255,255,255,0.97)', edge: 'rgba(255,255,255,0.75)', shine: '#FFFFFF', on: 'rgba(11,59,51,0.10)', quiet: '#2F4A43', shadow: '0px 8px 24px rgba(10,41,35,0.18)', scrim: 'rgba(235,240,238,0.55)' },
+  dark: { tint: 'dark', blur: 60, fill: 'rgba(22,62,53,0.55)', solid: 'rgba(18,54,46,0.98)', edge: 'rgba(255,255,255,0.12)', shine: 'rgba(255,255,255,0.32)', on: 'rgba(255,255,255,0.13)', quiet: '#D3E0DA', shadow: '0px 10px 28px rgba(0,0,0,0.45)', scrim: 'rgba(4,20,17,0.55)' },
+} as const;
+
+export function useGlass() {
+  return useColorScheme() === 'dark' ? glass.dark : glass.light;
+}

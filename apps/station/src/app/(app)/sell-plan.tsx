@@ -1,5 +1,5 @@
 import { fetchPlans, goBack, inr, staffSellPlan, toE164, useQuery } from '@yellobox/core';
-import { Button, Card, Choice, Field, LoadError, Screen, Section, Segmented, Skeleton, type Message } from '@yellobox/ui';
+import { Button, Card, Choice, Field, LoadError, Screen, Section, Segmented, Loading, type Message } from '@yellobox/ui';
 import { useState } from 'react';
 
 type Method = 'cash' | 'upi' | 'card';
@@ -41,7 +41,7 @@ export default function SellPlan() {
       </Card>
       <Section title="Which plan?" note="GST is added to these prices when it’s switched on in Prices, plans and GST.">
         {plans.error ? <LoadError text={plans.error} onRetry={plans.refresh} /> : null}
-        {plans.loading && !plans.data ? <Skeleton /> : null}
+        {plans.loading && !plans.data ? <Loading /> : null}
         {(plans.data ?? []).map((p) => (
           <Choice key={p.code} title={p.name} body={`${p.people}, ${Number(p.kg_per_day)} kg a day for 30 days`} right={inr(p.price_inr)} on={plan === p.code} onPress={() => setPlan(p.code)} />
         ))}

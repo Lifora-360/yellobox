@@ -1,5 +1,5 @@
 import { buyPlanOnline, dayLabel, inr, refreshAll } from '@yellobox/core';
-import { Button, Choice, Empty, LoadError, Notice, Screen, Section, Skeleton, Text, type Message } from '@yellobox/ui';
+import { Button, Choice, Empty, LoadError, Notice, Scene, Screen, Section, Loading, Text, type Message } from '@yellobox/ui';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking } from 'react-native';
@@ -46,13 +46,13 @@ export default function Plans() {
   ) : null;
 
   return (
-    <Screen title={p.plan ? 'Your plan' : 'Plans'} subtitle={p.plan ? undefined : 'A pickup every day for 30 days, for one price.'} onRefresh={refreshAll} footer={footer} message={msg} onMessageClose={() => setMsg(null)}>
+    <Screen title={p.plan ? 'Your plan' : 'Plans'} subtitle={p.plan ? undefined : 'A pickup every day for 30 days, for one price.'} onRefresh={refreshAll} footer={footer} busy={busy && 'Opening the payment page'} message={msg} onMessageClose={() => setMsg(null)}>
       <PlanUsage p={p} />
       {p.next ? <Notice tone="success" text={`${names.get(p.next.plan_code) ?? 'Your next plan'} is paid. It runs ${dayLabel(p.next.starts_on)} to ${dayLabel(p.next.ends_on)}.`} /> : null}
       {p.guest ? <Notice text="Plans need an account. Sign in with Google to get one." /> : null}
       {p.error ? <LoadError text={p.error} onRetry={p.refresh} /> : null}
-      {!p.ready && !p.error ? <Skeleton rows={4} height={92} /> : null}
-      {p.ready && !p.plans.length ? <Empty title="No plans yet" body="Pay by weight for now. Plans show here when the station adds them." /> : null}
+      {!p.ready && !p.error ? <Loading /> : null}
+      {p.ready && !p.plans.length ? <Empty art={<Scene kind="calendar" size={150} />} title="No plans yet" body="Pay by weight for now. Plans show here when the station adds them." /> : null}
 
       {p.plans.length ? (
         <Section title={p.plan ? 'Add another 30 days' : undefined} note={p.plan ? 'The new days start when your current plan ends.' : undefined}>

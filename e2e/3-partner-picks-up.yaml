@@ -10,7 +10,7 @@ appId: app.yellobox.partner
     env: { PHONE: "9000000002", NAME: partner }
 - extendedWaitUntil: { visible: "Hi .*", timeout: 30000 }
 - takeScreenshot: partner-jobs
-- scrollUntilVisible: { element: "${output.code}.*", direction: DOWN, timeout: 30000 }
+- scrollUntilVisible: { element: "${output.code}.*", direction: DOWN, timeout: 30000, centerElement: true }
 - tapOn: "${output.code}.*"
 - extendedWaitUntil: { visible: "Count the items", timeout: 15000 }
 - takeScreenshot: partner-pickup

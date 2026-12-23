@@ -9,5 +9,5 @@ appId: app.yellobox.customer
     timeout: 20000
 - tapOn: "Take photo"
 - extendedWaitUntil:
-    notVisible: "Uploading…"
+    notVisible: "Saving the photo"
     timeout: 60000

@@ -1,5 +1,5 @@
 import { fetchServiceAreas, goBack, refreshAll, supabase, useAuth, useQuery } from '@yellobox/core';
-import { Button, Card, Empty, Field, Group, LoadError, Row, Screen, Section, Skeleton, type Message } from '@yellobox/ui';
+import { Button, Card, Empty, Field, Group, LoadError, Row, Scene, Screen, Section, Loading, type Message } from '@yellobox/ui';
 import { useState } from 'react';
 
 /** Areas and pincodes the station serves. Owner only. */
@@ -33,8 +33,8 @@ export default function Area() {
   return (
     <Screen title="Service area" subtitle="Where you pick up. Customers see this list when they book." onBack={() => goBack()} onRefresh={refreshAll} message={msg} onMessageClose={() => setMsg(null)}>
       {areas.error ? <LoadError text={areas.error} onRetry={areas.refresh} /> : null}
-      {areas.loading && !areas.data ? <Skeleton /> : null}
-      {!areas.loading && !areas.error && !areas.data?.length ? <Empty title="No areas yet" body="Add the first area you serve below." /> : null}
+      {areas.loading && !areas.data ? <Loading /> : null}
+      {!areas.loading && !areas.error && !areas.data?.length ? <Empty art={<Scene kind="map" size={150} />} title="No areas yet" body="Add the first area you serve below." /> : null}
       <Group>
         {(areas.data ?? []).map((a) => (
           <Row key={a.id} icon="location-outline" title={a.name} subtitle={a.pincode ?? undefined} right={<Button title="Remove" kind="secondary" small onPress={() => remove(a.id, a.name)} />} />

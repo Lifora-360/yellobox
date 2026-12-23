@@ -33,7 +33,7 @@ import {
   whatsappLink,
   type FeedbackAbout,
 } from '@yellobox/core';
-import { Button, Card, Chips, Crate, Empty, Field, Icon, Line, Lines, Notice, Screen, Section, Skeleton, Text, Toggle, brand, buzz, space, useTheme, type Message } from '@yellobox/ui';
+import { Button, Card, Chips, Crate, Empty, Field, Icon, Line, Lines, Notice, Scene, Screen, Section, Loading, Text, Toggle, brand, buzz, space, useTheme, type Message } from '@yellobox/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, View } from 'react-native';
@@ -66,7 +66,7 @@ export default function OrderDetail() {
   if (!o) {
     return (
       <Screen onBack={() => goBack()} onRefresh={refreshAll}>
-        {order.loading ? <Skeleton rows={3} height={150} /> : <Empty title="We couldn’t find this order" body="Pull down to try again, or go back to your orders." />}
+        {order.loading ? <Loading /> : <Empty title="We couldn’t find this order" body="Pull down to try again, or go back to your orders." />}
       </Screen>
     );
   }
@@ -98,7 +98,7 @@ export default function OrderDetail() {
     ]);
 
   return (
-    <Screen onBack={() => goBack()} onRefresh={refreshAll} message={msg} onMessageClose={() => setMsg(null)}>
+    <Screen onBack={() => goBack()} onRefresh={refreshAll} busy={busy && 'Cancelling the pickup'} message={msg} onMessageClose={() => setMsg(null)}>
       <Crate
         vessels={o.stage === 'cancelled' ? [] : vesselsFor(o.service, items.data)}
         sealed={sealed}
@@ -119,9 +119,12 @@ export default function OrderDetail() {
 
       {(o.stage === 'pickup_assigned' || o.stage === 'out_for_delivery') && where.data ? (
         <Card>
-          <View>
-            <Text variant="heading">{o.stage === 'pickup_assigned' ? 'Your partner is on the way to you' : 'Your crate is on the road'}</Text>
-            <Text muted>{`Location updated ${ago(where.data.updated_at)}`}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <View style={{ flex: 1 }}>
+              <Text variant="heading">{o.stage === 'pickup_assigned' ? 'Your partner is on the way to you' : 'Your crate is on the road'}</Text>
+              <Text muted>{`Location updated ${ago(where.data.updated_at)}`}</Text>
+            </View>
+            <Scene kind="scooter" size={112} />
           </View>
           <Button title="See on map" icon="map-outline" kind="secondary" small onPress={() => Linking.openURL(mapsLink(where.data!.lat, where.data!.lng))} />
         </Card>
@@ -129,9 +132,12 @@ export default function OrderDetail() {
 
       {contact.data ? (
         <Card>
-          <View>
-            <Text variant="heading">{contact.data.personal ? contact.data.name : contact.data.station}</Text>
-            <Text muted>{contact.data.personal ? 'Looking after your vessels at the station' : 'Your vessels are here'}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <View style={{ flex: 1 }}>
+              <Text variant="heading">{contact.data.personal ? contact.data.name : contact.data.station}</Text>
+              <Text muted>{contact.data.personal ? 'Looking after your vessels at the station' : 'Your vessels are here'}</Text>
+            </View>
+            <Scene kind="wash" size={104} />
           </View>
           {contact.data.phone ? (
             <View style={{ flexDirection: 'row', gap: space.sm }}>

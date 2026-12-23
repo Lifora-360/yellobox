@@ -1,5 +1,5 @@
 import { SERVICES, fetchServices, fetchSettings, goBack, supabase, timeLabel, useAuth, useQuery, type Plan, type Settings } from '@yellobox/core';
-import { Button, Card, Field, IconButton, Screen, Section, Skeleton, Text, Toggle, space, type Message } from '@yellobox/ui';
+import { Button, Card, Field, IconButton, Screen, Section, Loading, Text, Toggle, space, type Message } from '@yellobox/ui';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -101,7 +101,7 @@ export default function Prices() {
       message={msg}
       onMessageClose={() => setMsg(null)}
       footer={<Button title="Save all" loading={busy} disabled={!s} onPress={save} />}>
-      {!s ? <Skeleton rows={4} height={140} /> : null}
+      {!s ? <Loading /> : null}
 
       <Section title="Price per kg">
         <Card>

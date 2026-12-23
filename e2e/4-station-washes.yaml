@@ -6,7 +6,7 @@ appId: app.yellobox.station
     appId: app.yellobox.station
     permissions: { all: allow }
 - tapOn: "Orders"
-- scrollUntilVisible: { element: "${output.code}.*", direction: DOWN, timeout: 30000 }
+- scrollUntilVisible: { element: "${output.code}.*", direction: DOWN, timeout: 30000, centerElement: true }
 - tapOn: "${output.code}.*"
 - extendedWaitUntil: { visible: "Receive the crate", timeout: 15000 }
 - tapOn: "Scan seal to receive"

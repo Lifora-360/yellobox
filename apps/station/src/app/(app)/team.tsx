@@ -1,5 +1,5 @@
 import { STAFF_LABEL, prettyPhone, refreshAll, supabase, toE164, useAuth, useQuery, type Profile, type StaffLevel, goBack } from '@yellobox/core';
-import { Button, Card, Empty, Field, Group as Sheet, LoadError, Notice, Pill, Row, Screen, Section, Segmented, Skeleton, space, type Message } from '@yellobox/ui';
+import { Button, Card, Empty, Field, Group as Sheet, LoadError, Notice, Pill, Row, Screen, Section, Segmented, Loading, space, type Message } from '@yellobox/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -103,7 +103,7 @@ export default function Team() {
   return (
     <Screen title={cfg.title} subtitle={cfg.intro} onBack={() => goBack()} onRefresh={refreshAll} message={msg} onMessageClose={() => setMsg(null)}>
       {team.error ? <LoadError text={team.error} onRetry={team.refresh} /> : null}
-      {team.loading && !team.data ? <Skeleton /> : null}
+      {team.loading && !team.data ? <Loading /> : null}
       {!team.loading && !team.error && !members.length ? <Empty title="No one yet" body={canAdd ? 'Add the first person below.' : undefined} /> : null}
       <Sheet>
         {members.map((p) => (

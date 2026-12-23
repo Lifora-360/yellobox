@@ -5,4 +5,6 @@ export * from './text';
 export * from './art';
 export * from './components';
 export * from './controls';
+export * from './loader';
+export * from './scenes';
 export * from './tabbar';

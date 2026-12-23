@@ -78,7 +78,7 @@ export default function WalkIn() {
   );
 
   return (
-    <Screen title="Walk-in counter" subtitle="For a customer who brings their vessels to the station." crateFooter footer={footer}>
+    <Screen title="Walk-in counter" subtitle="For a customer who brings their vessels to the station." busy={busy && 'Checking in'} crateFooter footer={footer}>
       <Card>
         <Field label="Mobile number" keyboardType="number-pad" maxLength={16} value={phone} onChangeText={(v) => { setPhone(v); setError(null); }} placeholder="Type 10 digits" hint="New numbers are added as customers." />
         <Field label="Name" value={name} onChangeText={setName} />

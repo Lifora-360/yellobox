@@ -1,5 +1,5 @@
-import { Button, Emblem, Text, Wordmark, space, useTheme } from '@yellobox/ui';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { Button, CrateLoader, Emblem, Text, Wordmark, space, useTheme } from '@yellobox/ui';
+import { ScrollView, View } from 'react-native';
 
 import { BUILD } from './build';
 
@@ -8,9 +8,8 @@ export function StartingScreen() {
   const t = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', gap: space.lg }}>
-      <Emblem size={128} />
+      <CrateLoader size={132} />
       <Wordmark size={32} />
-      <ActivityIndicator color={t.text} />
       {BUILD ? <Text variant="small" muted>{`Build ${BUILD}`}</Text> : null}
     </View>
   );
