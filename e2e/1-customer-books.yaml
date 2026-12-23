@@ -8,10 +8,10 @@ appId: app.yellobox.customer
 - runFlow:
     file: steps/sign-in.yaml
     env: { PHONE: "9000000001", NAME: customer }
-- extendedWaitUntil:
-    visible: "What needs washing\\?"
-    timeout: 30000
+- extendedWaitUntil: { visible: "Follow this order|Book a pickup", timeout: 30000 }
 - takeScreenshot: customer-home
+# The more orders are open, the further down the services start.
+- scrollUntilVisible: { element: "What needs washing\\?", direction: DOWN, timeout: 30000 }
 - tapOn: "Plan"
 - extendedWaitUntil: { visible: "Plans|Your plan", timeout: 15000 }
 - takeScreenshot: customer-plans
@@ -47,6 +47,4 @@ appId: app.yellobox.customer
 - takeScreenshot: customer-order-booked
 # Back from the new order goes to Home (it used to do nothing).
 - tapOn: "Back"
-- extendedWaitUntil:
-    visible: "What needs washing\\?"
-    timeout: 15000
+- extendedWaitUntil: { visible: "Follow this order", timeout: 15000 }
