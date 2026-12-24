@@ -1,6 +1,8 @@
 import {
+  BillLines,
   CUSTOMER_HEADLINE,
   CustomerStepBar,
+  PAID_BY,
   PhotoStrip,
   SERVICES,
   Timeline,
@@ -10,6 +12,7 @@ import {
   dayLabel,
   dialable,
   dueBack,
+  fetchBill,
   fetchDamage,
   fetchOrder,
   fetchOrderEvents,
@@ -21,17 +24,22 @@ import {
   fetchStationContact,
   giveFeedback,
   goBack,
+  inr,
   inSentence,
+  isoDay,
   mapsLink,
+  payOrderOnline,
   pickupWhen,
   prettyPhone,
   refreshAll,
+  useBillsLive,
   useLocationsLive,
   useOrdersLive,
   useQuery,
   vesselsFor,
   whatsappLink,
   type FeedbackAbout,
+  type OrderBill,
 } from '@yellobox/core';
 import { Button, Card, Chips, Crate, Empty, Field, Icon, Line, Lines, Notice, Scene, Screen, Section, Loading, Text, Toggle, brand, buzz, space, useTheme, type Message } from '@yellobox/ui';
 import { useLocalSearchParams } from 'expo-router';
@@ -50,6 +58,7 @@ export default function OrderDetail() {
   const settings = useQuery(() => fetchSettings(order.data?.station_id ?? ''), [order.data?.station_id]);
   const contact = useQuery(() => fetchStationContact(id), [id, stage]);
   const feedback = useQuery(() => fetchOrderFeedback(id), [id]);
+  const bill = useQuery(() => fetchBill(id), [id]);
   const [msg, setMsg] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -58,8 +67,10 @@ export default function OrderDetail() {
     events.refresh();
     photos.refresh();
     damage.refresh();
-  }, [order.refresh, events.refresh, photos.refresh, damage.refresh]);
+    bill.refresh();
+  }, [order.refresh, events.refresh, photos.refresh, damage.refresh, bill.refresh]);
   useOrdersLive(refresh);
+  useBillsLive(bill.refresh);
   useLocationsLive(where.refresh);
 
   const o = order.data;
@@ -149,6 +160,8 @@ export default function OrderDetail() {
         </Card>
       ) : null}
 
+      {bill.data && o.stage !== 'cancelled' ? <BillCard bill={bill.data} online={!!settings.data?.online_payments} onError={(text) => setMsg({ ok: false, text })} /> : null}
+
       {o.stage === 'delivered' ? <FeedbackCard key={feedback.data?.id ?? 'new'} orderId={o.id} existing={feedback.data} onSaved={feedback.refresh} /> : null}
 
       {damage.data?.length ? (
@@ -211,6 +224,34 @@ export default function OrderDetail() {
 
       {canCancel ? <Button title="Cancel pickup" kind="danger" loading={busy} onPress={askCancel} /> : null}
     </Screen>
+  );
+}
+
+/** The final price from the weight, and how to pay it. */
+function BillCard({ bill, online, onError }: { bill: OrderBill; online: boolean; onError: (text: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const due = bill.status === 'due';
+  async function pay() {
+    setBusy(true);
+    const r = await payOrderOnline(bill.order_id);
+    setBusy(false);
+    if (r.ok && r.url) Linking.openURL(r.url);
+    else onError(r.message);
+  }
+  return (
+    <Card style={{ gap: space.md }}>
+      <View>
+        <Text variant="heading">{due ? `${inr(Number(bill.total))} to pay` : bill.status === 'paid' ? `Paid ${inr(Number(bill.total))}` : 'Nothing to pay'}</Text>
+        <Text muted>
+          {bill.status === 'paid'
+            ? `By ${PAID_BY[bill.method ?? 'cash']}${bill.paid_at ? `, ${inSentence(dayLabel(isoDay(new Date(bill.paid_at))))}` : ''}`
+            : `Your vessels weighed ${Number(bill.kg)} kg.`}
+        </Text>
+      </View>
+      <BillLines bill={bill} />
+      {due && online ? <Button title={`Pay ${inr(Number(bill.total))}`} loading={busy} onPress={pay} /> : null}
+      {due ? <Text variant="small" muted>{online ? 'Or pay the partner or the station in cash or UPI.' : 'Pay the partner or the station in cash or UPI.'}</Text> : null}
+    </Card>
   );
 }
 

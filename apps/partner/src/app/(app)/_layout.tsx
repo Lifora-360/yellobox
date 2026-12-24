@@ -1,3 +1,4 @@
+import { usePhoneAlerts } from '@yellobox/core';
 import { useTheme } from '@yellobox/ui';
 import { Stack } from 'expo-router';
 
@@ -7,5 +8,6 @@ import { useShareLocation } from '../../shareLocation';
 export default function AppStack() {
   const t = useTheme();
   useShareLocation();
+  usePhoneAlerts({ ask: true, orderPath: '/job/[id]' });
   return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }} />;
 }

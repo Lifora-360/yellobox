@@ -45,6 +45,15 @@
           "locationAlwaysAndWhenInUsePermission": "YelloBox shares your location while a pickup or delivery is active, even when the app is in the background.",
           "isAndroidBackgroundLocationEnabled": true
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon-alert.png",
+          "color": "#0B3B33",
+          "defaultChannel": "orders",
+          "enableRemoteNotifications": false
+        }
       ]
     ],
     "experiments": {

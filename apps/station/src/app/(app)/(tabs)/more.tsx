@@ -12,6 +12,7 @@ const PARTS: { title: string; items: Item[] }[] = [
   {
     title: 'Today',
     items: [
+      { icon: 'receipt-outline', title: 'Unpaid bills', body: 'Orders waiting for cash or UPI', levels: ALL, href: '/unpaid' as Href },
       { icon: 'card-outline', title: 'Sell a plan', body: 'After cash or UPI at the counter', levels: ALL, href: '/sell-plan' },
       { icon: 'navigate-outline', title: 'Partners on the road', body: 'Where each partner is right now', levels: ALL, href: '/partners-live' },
       { icon: 'bar-chart-outline', title: 'Reports', body: 'Money, plans, partner work, complaints', levels: ADMINS, href: '/reports' },

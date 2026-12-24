@@ -10,3 +10,6 @@ android/
 expo-env.d.ts
 .DS_Store
 supabase/.temp/
+
+# Firebase settings for phone alerts
+/google-services.json

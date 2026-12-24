@@ -12,6 +12,7 @@ import {
   inr,
   isoDay,
   priceOrder,
+  turnOnAlerts,
   round1,
   timeLabel,
   useAuth,
@@ -175,6 +176,7 @@ export default function Book() {
     setStep(0);
     // Open the new order on top of Home, so Back (and the phone's back button) lands on Home.
     // Replacing this screen instead left nothing to go back to.
+    void turnOnAlerts(true);
     router.navigate('/');
     router.push({ pathname: '/order/[id]', params: { id: res.order.id } });
   }

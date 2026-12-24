@@ -298,3 +298,109 @@ select public.set_member_phone('00000000-0000-0000-0000-0000000000f9', '123')->>
 -- @partner sets the owner's number EXPECT FAIL
 set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',true);
 select public.set_member_phone('00000000-0000-0000-0000-00000000000a', '+919800000029');
+-- @bills: set up a customer on the Solo plan (2 kg a day) and three pickups tomorrow
+reset role;
+update public.station_settings set gst_enabled = false, gst_rate = 18, extra_kg_rate = 50, min_kg = 2;
+update public.services set rate_per_kg = 35 where code = 'everyday';
+insert into auth.users (id, phone) values ('00000000-0000-0000-0000-0000000000b1','919800000031');
+insert into public.subscriptions (customer_id, station_id, plan_code, starts_on, ends_on) values ('00000000-0000-0000-0000-0000000000b1','00000000-0000-4000-8000-000000000001','solo', public.today_ist(), public.today_ist() + 29);
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b1',true);
+select public.book_order('everyday', public.today_ist() + 1, 'morning', '9 Bill St', '[]', 1, true, 'bill-1', 1.5, '10:00', 'express')->>'ok' as a;
+-- @bills: second and third booking, one of them outside the plan
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b1',true);
+select public.book_order('everyday', public.today_ist() + 1, 'morning', '9 Bill St', '[]', 1, true, 'bill-2', 1.5)->>'ok' as b;
+select public.book_order('silver', public.today_ist() + 1, 'morning', '9 Bill St', '[]', 1, true, 'bill-3', 1.5)->>'ok' as c;
+-- @station staff hear about the booking
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select body from public.notifications where body like 'New Express pickup %9 Bill St';
+select public.assign_partner(id, '00000000-0000-0000-0000-00000000000b', 'pickup')->>'ok' as ok from public.orders where fragile_note like 'bill-%';
+-- @partner cannot finish a pickup without a weight, or with a silly one
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',true);
+insert into public.photos (order_id, kind, storage_path) select id, 'pickup', id || '/a.jpg' from public.orders where fragile_note like 'bill-%';
+select public.partner_collect((select id from public.orders where fragile_note = 'bill-1'), 'B-1001')->>'message' as none;
+select public.partner_collect((select id from public.orders where fragile_note = 'bill-1'), 'B-1001', 250)->>'message' as silly;
+select public.partner_collect((select id from public.orders where fragile_note = 'bill-1'), 'B-1001', 3.2)->>'ok' as ok;
+select public.partner_collect((select id from public.orders where fragile_note = 'bill-2'), 'B-1002', 3.2)->>'ok' as ok2;
+select public.partner_collect((select id from public.orders where fragile_note = 'bill-3'), 'B-1003', 1.5)->>'ok' as ok3;
+select count(*) as bills_partner_sees from public.order_bills b join public.orders o on o.id = b.order_id where o.fragile_note like 'bill-%';
+-- @bills: plan plus 1.2 kg extra and Express is 80; second pickup is by weight 112; silver minimum 240
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b1',true);
+select o.fragile_note, b.total, b.status, b.lines from public.order_bills b join public.orders o on o.id = b.order_id order by 1;
+select 1 / (case when (select array_agg(b.total order by o.fragile_note) from public.order_bills b join public.orders o on o.id = b.order_id) = array[80, 112, 240]::numeric[] then 1 else 0 end) as totals_right;
+select body from public.notifications where body like 'Your bill%' order by body;
+-- @another customer sees no bills
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000d',true);
+select count(*) as visible from public.order_bills b join public.orders o on o.id = b.order_id where o.customer_id <> auth.uid();
+-- @customer changes a bill EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b1',true);
+update public.order_bills set total = 1;
+-- @partner records a payment EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',true);
+select public.staff_take_payment((select id from public.orders where fragile_note = 'bill-2'), 'cash');
+-- @station weighs again: back inside the plan limit, only Express is left; GST applies to the rest
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select public.station_receive((select id from public.orders where fragile_note = 'bill-1'), 'B-1001', 1.9)->>'ok' as ok;
+update public.station_settings set gst_enabled = true;
+select public.station_set_weight((select id from public.orders where fragile_note = 'bill-2'), 4)->>'message' as msg;
+select public.station_set_weight((select id from public.orders where fragile_note = 'bill-2'), 0)->>'message' as zero;
+select o.fragile_note, b.kg, b.total, b.gst, b.status from public.order_bills b join public.orders o on o.id = b.order_id where o.fragile_note in ('bill-1', 'bill-2') order by 1;
+select 1 / (case when (select array_agg(b.total order by o.fragile_note) from public.order_bills b join public.orders o on o.id = b.order_id where o.fragile_note in ('bill-1', 'bill-2')) = array[20, 165]::numeric[] then 1 else 0 end) as totals_right;
+-- @staff take the money once, and the weight is then fixed
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select public.staff_take_payment((select id from public.orders where fragile_note = 'bill-1'), 'upi')->>'message' as paid;
+select public.staff_take_payment((select id from public.orders where fragile_note = 'bill-1'), 'cash')->>'message' as again;
+select public.staff_take_payment((select id from public.orders where fragile_note = 'bill-1'), 'gold')->>'message' as bad;
+select public.station_set_weight((select id from public.orders where fragile_note = 'bill-1'), 5)->>'message' as locked;
+select amount_inr, method, status from public.payments where order_id = (select id from public.orders where fragile_note = 'bill-1');
+-- @online payment stays off until the station switches it on
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b1',true);
+select public.start_order_payment((select id from public.orders where fragile_note = 'bill-2'))->>'message' as off;
+reset role;
+update public.station_settings set online_payments = true;
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b1',true);
+select public.start_order_payment((select id from public.orders where fragile_note = 'bill-2'))->>'ok' as started, public.start_order_payment((select id from public.orders where fragile_note = 'bill-3'))->>'ok' as started3;
+-- @someone else pays for my order EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000d',true);
+select public.start_order_payment((select id from public.orders where fragile_note = 'bill-2'));
+-- @webhook settles a bill once, and tells the owner when the amount no longer matches
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select public.staff_take_payment((select id from public.orders where fragile_note = 'bill-3'), 'cash')->>'ok' as cash_first;
+reset role;
+select public.confirm_plan_payment(p.id, 'pay_2')->>'message' as first, public.confirm_plan_payment(p.id, 'pay_2')->>'message' as second from public.payments p where p.status = 'pending' and p.order_id = (select id from public.orders where fragile_note = 'bill-2');
+select public.confirm_plan_payment(p.id, 'pay_3')->>'message' as twice from public.payments p where p.status = 'pending' and p.order_id = (select id from public.orders where fragile_note = 'bill-3');
+select status, method from public.order_bills where order_id = (select id from public.orders where fragile_note = 'bill-2');
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select body from public.notifications where body like '%was paid online%';
+-- @walk-in needs a real weight and gets a bill
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select public.station_walk_in('+919822222233', 'Devi', 'heavy', '[]')->>'message' as none;
+select public.station_walk_in('+919822222233', 'Devi', 'heavy', '[]', 3)->>'ok' as ok;
+select b.total, b.status from public.order_bills b join public.orders o on o.id = b.order_id where o.walk_in order by b.created_at desc limit 1;
+-- @phone tokens move with the person who signs in, and nobody can read them
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b1',true);
+select public.save_push_token('token-token-token-token-1', 'android');
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',true);
+select public.save_push_token('token-token-token-token-1', 'android');
+reset role;
+select count(*) as phones, max(user_id::text) as owner from public.push_tokens;
+-- @a phone alert that can't be sent never blocks an order
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select public.assign_partner((select id from public.orders where fragile_note = 'bill-1'), '00000000-0000-0000-0000-00000000000b', 'delivery')->>'ok' as ok;
+-- @customer reads phone tokens EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b1',true);
+select * from public.push_tokens;
+-- @customer reads the alert secret EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b1',true);
+select * from public.push_config;
+-- @customer makes their own bill EXPECT FAIL
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b1',true);
+select public.make_bill((select id from public.orders where fragile_note = 'bill-2'));
+-- @customer cancels, and the station and partner hear about it
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b1',true);
+select public.book_order('everyday', public.today_ist() + 2, 'morning', '9 Bill St', '[]', 1, true, 'bill-4', 1.5)->>'ok' as ok;
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000a',true);
+select public.assign_partner((select id from public.orders where fragile_note = 'bill-4'), '00000000-0000-0000-0000-00000000000b', 'pickup')->>'ok' as ok;
+set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b1',true);
+select public.cancel_order((select id from public.orders where fragile_note = 'bill-4'))->>'ok' as ok;
+reset role;
+select count(*) as told from public.notifications where body like '%was cancelled%' and user_id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b') and created_at > now() - interval '1 second';

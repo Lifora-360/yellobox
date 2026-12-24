@@ -30,6 +30,15 @@
           "image": "./assets/splash.png",
           "imageWidth": 150
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon-alert.png",
+          "color": "#0B3B33",
+          "defaultChannel": "orders",
+          "enableRemoteNotifications": false
+        }
       ]
     ],
     "experiments": {

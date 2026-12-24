@@ -70,14 +70,43 @@ it by hand from the GitHub Actions tab). Each run leaves three APKs to download.
 | --- | --- | --- | --- |
 | Book | Customer | YelloBox | Day in the next two weeks, not a closure day |
 | Assign pickup | Station | Station | Partner must be active at the station |
-| Collect | Partner | Partner | At least one live photo, then a new seal is scanned and fixed |
-| Receive | Station | Station | Scanned seal must match the pickup seal, otherwise the order is flagged |
+| Collect | Partner | Partner | At least one live photo and the weight, then a new seal is scanned and fixed |
+| Receive | Station | Station | Scanned seal must match the pickup seal, otherwise the order is flagged. The station can weigh again |
 | Wash | Station | Station | Washing, then clean, in that order |
 | Pack and send | Station | Station | Delivery partner chosen, new seal scanned |
 | Deliver | Partner | Partner | Live photo at the door, seal must match, otherwise flagged |
 
 Each step is a database function in `supabase/migrations/20261128010000_order_flow.sql`, so the
 rules hold whichever app or tool calls them. Evidence photos go to the private `evidence` bucket.
+
+## Bills
+
+The database makes the bill when the crate is weighed (`make_bill` in
+`supabase/migrations/20261224000000_bills_alerts_weight.sql`). It uses the same rules as `priceOrder` in
+`packages/core/src/domain.ts`, which shows the estimate while booking: change both together. A bill follows
+the weight until it is paid, then it never changes. Station staff record cash, UPI and card payments on the
+order; More → Unpaid bills lists what is still owed.
+
+Online payment is off until Razorpay is ready. To switch it on:
+
+1. Deploy `plan-checkout` and `razorpay-webhook` (the webhook without JWT checks), and set the secrets
+   `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`.
+2. In Razorpay, add a webhook for `payment_link.paid` that points at `razorpay-webhook`.
+3. Run `update station_settings set online_payments = true;` in the SQL editor.
+
+## Phone alerts
+
+Every row added to `notifications` also goes to that person's phones, through `send-push` and Firebase
+Cloud Messaging. Android only for now. Without the steps below the apps work as usual, with alerts off.
+
+1. Create a Firebase project and add three Android apps: `app.yellobox.customer`, `app.yellobox.partner`
+   and `app.yellobox.station`. Download `google-services.json` after adding the third, so it covers all three.
+2. Save its contents as the GitHub Actions secret `GOOGLE_SERVICES_JSON`, or put the file in the main folder
+   for builds on your own computer. Git ignores it.
+3. In Firebase, Project settings → Service accounts, generate a private key. Save its contents as the
+   Supabase Edge Function secret `FIREBASE_SERVICE_ACCOUNT`. Never put this key in the repository.
+4. Deploy `send-push` without JWT checks. It checks the secret in `push_config` instead. If the project is
+   not the one in `push_config.url`, change that row.
 
 ## Checks
 

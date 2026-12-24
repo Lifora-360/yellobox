@@ -1,4 +1,4 @@
-import { OrderList, STAFF_LABEL, fetchPartners, fetchStationOrders, pickupLate, refreshAll, useAuth, useOrdersLive, useQuery, type Order, type Stage } from '@yellobox/core';
+import { AlertsOffNotice, OrderList, STAFF_LABEL, UpdatesBell, fetchPartners, fetchStationOrders, pickupLate, refreshAll, useAuth, useOrdersLive, useQuery, type Order, type Stage } from '@yellobox/core';
 import { Button, Chips, Empty, LoadError, Notice, Screen, SearchField, Section, Loading } from '@yellobox/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -41,7 +41,8 @@ export default function Orders() {
   };
 
   return (
-    <Screen title="Orders" subtitle={`Signed in as ${profile?.staff_level ? STAFF_LABEL[profile.staff_level] : 'staff'}`} onRefresh={refreshAll}>
+    <Screen title="Orders" subtitle={`Signed in as ${profile?.staff_level ? STAFF_LABEL[profile.staff_level] : 'staff'}`} right={<UpdatesBell />} onRefresh={refreshAll}>
+      <AlertsOffNotice text="Alerts are off, so you won’t hear about new bookings." />
       {profile && !profile.phone ? (
         <Notice tone="accent" text="Add your mobile number so customers can call you about orders you receive.">
           <Button title="Add my number" kind="secondary" small onPress={() => router.push('/more')} />

@@ -98,7 +98,25 @@ export type Settings = {
   express_minutes: number;
   open_time: string;
   close_time: string;
+  /** Missing until the December 24 database update has run. */
+  online_payments?: boolean;
 };
+
+export type PayMethod = 'cash' | 'upi' | 'card';
+export type OrderBill = {
+  order_id: string;
+  station_id: string;
+  kg: number;
+  lines: { label: string; amount: number }[];
+  gst: number;
+  total: number;
+  /** covered: the plan covers it, nothing to pay. */
+  status: 'due' | 'paid' | 'covered';
+  method: PayMethod | 'online' | null;
+  paid_at: string | null;
+  created_at: string;
+};
+export type DueBill = OrderBill & { orders: Pick<Order, 'code' | 'service' | 'address' | 'pickup_date' | 'walk_in' | 'stage'> | null };
 
 export type StationService = { station_id: string; code: ServiceCode; name: string; rate_per_kg: number; in_plan: boolean };
 
