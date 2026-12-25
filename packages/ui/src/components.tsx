@@ -2,6 +2,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Children, Fragment, isValidElement, useCallback, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -180,8 +181,10 @@ function Toast({ message, top, onClose }: { message: Message; top: number; onClo
     y.value = still ? 0 : withSpring(0, { damping: 18, stiffness: 190 });
     if (message.ok) buzz.success();
     else buzz.error();
+    // Android reads the message out through accessibilityLiveRegion, which iPhones don't have.
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message.text);
     if (!message.ok || !onClose) return;
-    const timer = setTimeout(onClose, 5000);
+    const timer = setTimeout(onClose, 8000);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [message]);

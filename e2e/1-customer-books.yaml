@@ -21,7 +21,7 @@ appId: app.yellobox.customer
 - tapOn: "Me"
 - extendedWaitUntil: { visible: "Mobile number", timeout: 15000 }
 - scrollUntilVisible: { element: "Save", direction: DOWN, centerElement: true }
-# The message that follows only stays five seconds, so don't wait long for the screen to settle.
+# The message that follows only stays eight seconds, so don't wait long for the screen to settle.
 - tapOn: { text: "Save", waitToSettleTimeoutMs: 500 }
 - extendedWaitUntil: { visible: "Saved", timeout: 15000 }
 - takeScreenshot: customer-me

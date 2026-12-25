@@ -10,5 +10,5 @@ appId: app.yellobox.customer
 - scrollUntilVisible:
     element: "Use this number"
     direction: DOWN
-# The message that follows only stays five seconds, so don't wait long for the screen to settle.
+# The message that follows only stays eight seconds, so don't wait long for the screen to settle.
 - tapOn: { text: "Use this number", waitToSettleTimeoutMs: 500 }
