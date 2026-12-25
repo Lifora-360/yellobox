@@ -11,6 +11,9 @@
       "bundleIdentifier": "app.yellobox.customer",
       "supportsTablet": false,
       "usesAppleSignIn": true,
+      "infoPlist": {
+        "UIViewControllerBasedStatusBarAppearance": true
+      },
       "config": {
         "usesNonExemptEncryption": false
       }

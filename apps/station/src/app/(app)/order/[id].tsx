@@ -50,7 +50,7 @@ import {
 } from '@yellobox/core';
 import { EvidenceCamera, SealScanner } from '@yellobox/core/src/camera';
 import { Button, Card, Chips, Crate, Empty, Field, Group, IconButton, Line, Notice, Pill, Rating, Row, Screen, Section, Segmented, Loading, SlideToConfirm, Text, brand, space, type Message } from '@yellobox/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, View } from 'react-native';
 
@@ -224,6 +224,8 @@ export default function StationOrder() {
 
   return (
     <Screen onBack={() => goBack()} onRefresh={refreshAll} footer={footer} message={msg} onMessageClose={() => setMsg(null)}>
+      {/* On iPhone a swipe to the right anywhere goes back, which would leave the order in the middle of a slide. */}
+      <Stack.Screen options={{ gestureEnabled: o.stage !== 'at_station' && o.stage !== 'cleaning' }} />
       <Crate
         vessels={sealed || done ? [] : vesselsFor(o.service, items.data)}
         clean={o.stage === 'cleaned'}
