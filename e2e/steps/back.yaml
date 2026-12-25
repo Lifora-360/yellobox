@@ -8,4 +8,6 @@ appId: app.yellobox.station
 - runFlow:
     when: { platform: iOS }
     commands:
+      # A page that is scrolled down has its Back button under the clock.
+      - swipe: { direction: DOWN }
       - tapOn: "Back"

@@ -24,7 +24,8 @@ function Navigator() {
         <Stack.Screen name="(app)" />
       </Stack.Protected>
       <Stack.Protected guard={!profile}>
-        <Stack.Screen name="sign-in" />
+        {/* Its backdrop is dark in light mode too, so the phone's clock and icons are white. */}
+        <Stack.Screen name="sign-in" options={{ statusBarStyle: 'light' }} />
         <Stack.Screen name="auth" />
       </Stack.Protected>
     </Stack>

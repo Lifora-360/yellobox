@@ -166,7 +166,8 @@ export function Screen({
       ) : null}
       {/* Keeps the phone's clock and icons readable when the page scrolls under them. */}
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: t.bg, opacity: 0.92 }} />
-      {message ? <Toast key={message.text} message={message} top={insets.top + space.sm} onClose={onMessageClose} /> : null}
+      {/* Below the Back button on pages that have one, so a message never blocks the way out. */}
+      {message ? <Toast key={message.text} message={message} top={insets.top + (onBack ? space.md + 44 : 0) + space.sm} onClose={onMessageClose} /> : null}
       {busy ? <LoadingWindow label={busy} /> : null}
     </KeyboardAvoidingView>
   );
