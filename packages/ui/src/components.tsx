@@ -31,7 +31,8 @@ export type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color?: string }) {
   const t = useTheme();
-  return <Ionicons name={name} size={size} color={color ?? t.text} />;
+  // An icon is drawn as a letter of an icon font, so screen readers would try to read it out.
+  return <Ionicons name={name} size={size} color={color ?? t.text} accessibilityElementsHidden importantForAccessibility="no" />;
 }
 
 /** A round button that is only an icon. Always give it a label for screen readers. */
@@ -263,12 +264,8 @@ export function Row({
   onPress?: () => void;
 }) {
   const t = useTheme();
-  return (
-    <Pressable
-      accessibilityRole={onPress ? 'button' : undefined}
-      onPress={onPress}
-      disabled={!onPress}
-      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? t.surfaceAlt : t.surface }]}>
+  const inside = (
+    <>
       {vessel ? <Vessel kind={vessel} size={40} /> : icon ? <Icon name={icon} size={22} color={t.textMuted} /> : null}
       <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
         {aside ? (
@@ -284,6 +281,13 @@ export function Row({
       </View>
       {right}
       {onPress ? <Icon name="chevron-forward" size={18} color={t.textMuted} /> : null}
+    </>
+  );
+  // Without a tap of its own the row is a plain view, so buttons inside it stay reachable for VoiceOver.
+  if (!onPress) return <View style={[styles.row, { backgroundColor: t.surface }]}>{inside}</View>;
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, { backgroundColor: pressed ? t.surfaceAlt : t.surface }]}>
+      {inside}
     </Pressable>
   );
 }
@@ -351,7 +355,7 @@ export function Button({
         <ActivityIndicator color={fg} />
       ) : (
         <>
-          {icon ? <Ionicons name={icon} size={small ? 17 : 21} color={disabled && !onCrate ? t.textMuted : fg} /> : null}
+          {icon ? <Icon name={icon} size={small ? 17 : 21} color={disabled && !onCrate ? t.textMuted : fg} /> : null}
           <RNText maxFontSizeMultiplier={1.4} style={[{ fontFamily: font.bold, fontSize: small ? 16 : 18, lineHeight: small ? 21 : 24, textAlign: 'center', flexShrink: 1 }, { color: disabled && !onCrate ? t.textMuted : fg }]}>{title}</RNText>
         </>
       )}
@@ -520,7 +524,7 @@ export function Step({ n, title, body, done, last, children }: { n: number; titl
   return (
     <View style={{ flexDirection: 'row', gap: 14 }}>
       <View style={{ alignItems: 'center' }}>
-        <View accessibilityLabel={done ? 'Done' : `Step ${n}`} style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? t.primary : t.surface, borderWidth: 2, borderColor: done ? t.primary : t.line }}>
+        <View accessibilityLabel={done ? `Step ${n}, done` : `Step ${n}`} style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? t.primary : t.surface, borderWidth: 2, borderColor: done ? t.primary : t.line }}>
           {done ? <Icon name="checkmark" size={18} color={t.onPrimary} /> : <Text variant="strong">{String(n)}</Text>}
         </View>
         {last ? null : <View style={{ flex: 1, width: 2, backgroundColor: t.line, minHeight: 16 }} />}
