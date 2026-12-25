@@ -94,8 +94,19 @@ jobs:
       - name: Run the full day
         run: |
           id=${{ github.run_id }}${{ github.run_attempt }}
-          maestro test e2e/full-day.yaml -e SEAL_P=P$id -e SEAL_D=D$id -e SEAL_W=W$id \
-            --format junit --output e2e-results/report.xml --test-output-dir e2e-results || echo FAILED > e2e-results/FAILED
+          full_day() {
+            maestro test e2e/full-day.yaml -e SEAL_P=P$id -e SEAL_D=D$id -e SEAL_W=W$id \
+              --format junit --output e2e-results/report.xml --test-output-dir e2e-results 2>&1 | tee maestro-run.log
+          }
+          set -o pipefail
+          full_day && exit 0
+          # Maestro's own helper app sometimes doesn't start on GitHub's Macs. No step has run by then, so start again.
+          if grep -q "iOS driver not ready in time" maestro-run.log; then
+            xcrun simctl shutdown booted; xcrun simctl boot "$(cat e2e-results/simulator.txt)"
+            xcrun simctl bootstatus "$(cat e2e-results/simulator.txt)" -b > /dev/null
+            full_day && exit 0
+          fi
+          echo FAILED > e2e-results/FAILED
       - name: Reopen the signed-in apps in dark mode
         if: always()
         run: bash scripts/ios-simulator.sh reopen || echo FAILED > e2e-results/FAILED

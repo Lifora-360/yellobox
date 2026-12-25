@@ -23,6 +23,7 @@ case "$1" in
     sudo systemsetup -settimezone Asia/Kolkata >/dev/null 2>&1 || true
     xcrun simctl list devices available | grep iPhone | head -20
     udid=$(xcrun simctl list devices available | grep -E "iPhone 1[67]( Pro)? \(" | tail -1 | grep -oE '[0-9A-F-]{36}')
+    echo "$udid" > "$out/simulator.txt"
     xcrun simctl boot "$udid" && xcrun simctl bootstatus "$udid" -b
     xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
     xcrun simctl location booted set 12.9249,80.1000 || true
