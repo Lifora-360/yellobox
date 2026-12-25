@@ -40,6 +40,14 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # Keeps what Gradle downloads, so a build still works when its plugin server is down.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ matrix.app }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: gradle-
       - run: npm ci
       # Firebase settings for phone alerts. Without the secret the apps build with alerts off.
       - name: Add the Firebase settings
