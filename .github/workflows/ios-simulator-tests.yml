@@ -115,6 +115,7 @@ jobs:
         run: |
           mkdir -p e2e-results/shots
           find e2e-results -name '*.png' -not -path '*/shots/*' -exec cp {} e2e-results/shots/ \;
+          python3 scripts/public-test-results.py e2e-results
           (cd e2e-results && zip -qr ../ios-results.zip .)
           gh release view ios-results >/dev/null 2>&1 || gh release create ios-results --prerelease \
             --title "iPhone test results" --notes "Latest iPhone simulator test run: screenshots and report."
