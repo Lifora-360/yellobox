@@ -7,7 +7,8 @@ appId: app.yellobox.customer
 - extendedWaitUntil:
     visible: "Take photo"
     timeout: 20000
-- tapOn: "Take photo"
+# The message that follows only stays five seconds, so don't wait long for the screen to settle.
+- tapOn: { text: "Take photo", waitToSettleTimeoutMs: 500 }
 - extendedWaitUntil:
     notVisible: "Saving the photo"
     timeout: 60000
