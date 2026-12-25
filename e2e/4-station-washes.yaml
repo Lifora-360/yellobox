@@ -35,6 +35,7 @@ appId: app.yellobox.station
     env: { SEAL: "${SEAL_D}" }
 - extendedWaitUntil: { visible: "Out for delivery", timeout: 30000 }
 - takeScreenshot: station-sent-out
+- runFlow: steps/to-top.yaml
 - runFlow: steps/back.yaml
 - tapOn: "Walk-in"
 - extendedWaitUntil: { visible: "Walk-in counter", timeout: 15000 }
@@ -64,4 +65,5 @@ appId: app.yellobox.station
     env: { SEAL: "${SEAL_W}" }
 - extendedWaitUntil: { visible: ".*handed back.*", timeout: 30000 }
 - takeScreenshot: station-walk-in-done
+- runFlow: steps/to-top.yaml
 - runFlow: steps/back.yaml

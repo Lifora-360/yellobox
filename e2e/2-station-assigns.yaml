@@ -61,6 +61,7 @@ appId: app.yellobox.station
 - extendedWaitUntil: { visible: "They run the station.*", timeout: 15000 }
 - scrollUntilVisible: { element: "Only an owner can add.*", direction: DOWN, timeout: 15000 }
 - takeScreenshot: station-owners-admins
+- runFlow: steps/to-top.yaml
 - runFlow: steps/back.yaml
 - scrollUntilVisible: { element: "Holidays(, .*)?", direction: DOWN, timeout: 15000, centerElement: true }
 - tapOn: "Holidays(, .*)?"

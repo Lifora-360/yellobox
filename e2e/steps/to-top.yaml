@@ -1,0 +1,10 @@
+# Scroll a long page back to its top on iPhone, where the Back button is. Android goes back from anywhere.
+appId: app.yellobox.station
+---
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      # Starts below the messages, which would catch the swipe.
+      - swipe: { start: "50%,45%", end: "50%,85%", duration: 400 }
+      # Pulling past the top also refreshes the page, which slides back up when it's done.
+      - waitForAnimationToEnd: { timeout: 8000 }

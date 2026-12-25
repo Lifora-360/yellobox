@@ -8,7 +8,4 @@ appId: app.yellobox.station
 - runFlow:
     when: { platform: iOS }
     commands:
-      # A page that is scrolled down has its Back button under the clock.
-      # The swipe starts below the messages, which would catch it.
-      - swipe: { start: "50%,45%", end: "50%,85%", duration: 400 }
       - tapOn: "Back"
