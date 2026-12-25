@@ -24,6 +24,8 @@ jobs:
       EXPO_PUBLIC_BUILD: ${{ github.event.pull_request.head.sha || github.sha }}
     strategy:
       fail-fast: false
+      # GitHub cancels a job that waits 15 minutes for a Mac, and it rarely has three free at once.
+      max-parallel: 2
       matrix:
         app: [customer, partner, station]
     steps:
