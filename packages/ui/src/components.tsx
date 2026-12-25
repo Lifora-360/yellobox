@@ -4,6 +4,7 @@ import { Children, Fragment, isValidElement, useCallback, useEffect, useState, t
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -131,6 +132,8 @@ export function Screen({
       <ScrollView
         contentContainerStyle={[{ paddingTop: insets.top + space.md, paddingHorizontal: space.lg, paddingBottom: footer ? space.xxl : (menu || insets.bottom) + space.xxl, gap: space.xl }, style]}
         keyboardShouldPersistTaps="handled"
+        // iPhone number pads have no key to close them, so scrolling does it.
+        keyboardDismissMode={Platform.OS === 'ios' ? 'on-drag' : 'none'}
         showsVerticalScrollIndicator={false}
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[t.onAccent]} progressBackgroundColor={t.accent} tintColor={t.text} progressViewOffset={insets.top} /> : undefined}>
         {onBack ? (

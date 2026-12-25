@@ -1,7 +1,6 @@
 /**
- * Phone alerts. Each phone saves its Firebase token against the signed-in person; the database hands every
+ * Phone alerts. Each phone saves its token (Firebase's on Android, Apple's on iPhone) against the signed-in person; the database hands every
  * new notification to supabase/functions/send-push, which sends it to that person's phones.
- * Android only for now: iPhones need an Apple developer account first.
  */
 import { Button, Notice } from '@yellobox/ui';
 import * as Notifications from 'expo-notifications';
@@ -12,7 +11,7 @@ import { Linking, Platform } from 'react-native';
 import { supabase } from './supabase';
 
 const CHANNEL = 'orders'; // send-push uses the same name
-const on = Platform.OS === 'android';
+const on = Platform.OS !== 'web';
 
 if (on) {
   // Show alerts while the app is open too.
@@ -21,7 +20,7 @@ if (on) {
   });
 }
 
-/** This phone's token, or null when the build has no Firebase settings or Google Play services are missing. */
+/** This phone's token, or null when the build has no Firebase settings, no Apple alerts permission, or no Google Play services. */
 async function phoneToken(): Promise<string | null> {
   if (!on) return null;
   try {
@@ -32,7 +31,7 @@ async function phoneToken(): Promise<string | null> {
 }
 
 const save = async (token: string) => {
-  const { error } = await supabase.rpc('save_push_token', { p_token: token, p_platform: 'android' });
+  const { error } = await supabase.rpc('save_push_token', { p_token: token, p_platform: Platform.OS });
   if (error) console.warn('[alerts] could not save this phone', error.message);
 };
 

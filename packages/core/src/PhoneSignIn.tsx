@@ -1,10 +1,11 @@
 import { Button, Crate, Emblem, Field, Notice, Text, Wordmark, brand, radius, space, useTheme, type InCrate } from '@yellobox/ui';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
+import { AppleButton } from './apple';
 import { useAuth } from './auth';
 import { BUILD } from './build';
 import { prettyPhone, toE164 } from './domain';
@@ -62,18 +63,18 @@ function GoogleButton({ onPress, loading }: { onPress: () => void; loading: bool
 }
 
 /**
- * Sign-in shared by all three apps: Continue with Google. Each app passes its own wording.
+ * Sign-in shared by all three apps: Continue with Google, and with Apple on iPhones. Each app passes its own wording.
  * The mobile-number code is kept behind a small link for the older test accounts.
  */
 export function SignIn({ appName, headline, intro, allowGuest }: { appName: string; headline: string; intro: string; allowGuest?: boolean }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { signInWithGoogle, sendCode, verifyCode, continueAsGuest, notice, app } = useAuth();
+  const { signInWithGoogle, signInWithApple, sendCode, verifyCode, continueAsGuest, notice, app } = useAuth();
   const [usePhone, setUsePhone] = useState(false);
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
-  const [busy, setBusy] = useState<'google' | 'guest' | 'phone' | null>(null);
+  const [busy, setBusy] = useState<'google' | 'apple' | 'guest' | 'phone' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const look = LOOK[app];
   const onDark = !!look.bg;
@@ -91,7 +92,7 @@ export function SignIn({ appName, headline, intro, allowGuest }: { appName: stri
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: look.bg ?? t.bg }}>
       {onDark ? <StatusBar style="light" /> : null}
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + space.xl }}>
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'on-drag' : 'none'} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + space.xl }}>
         <View style={{ paddingHorizontal: space.xl, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
           <Emblem size={58} tone={onDark ? 'onGreen' : 'auto'} />
           <View>
@@ -115,6 +116,7 @@ export function SignIn({ appName, headline, intro, allowGuest }: { appName: stri
           {!usePhone ? (
             <>
               <GoogleButton loading={busy === 'google'} onPress={() => run('google', signInWithGoogle)} />
+              <AppleButton busy={busy === 'apple'} onPress={() => run('apple', signInWithApple)} />
               {allowGuest ? <Button title="Continue as guest" kind="secondary" onCrate loading={busy === 'guest'} onPress={() => run('guest', continueAsGuest)} /> : null}
             </>
           ) : (

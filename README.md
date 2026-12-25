@@ -97,7 +97,7 @@ Online payment is off until Razorpay is ready. To switch it on:
 ## Phone alerts
 
 Every row added to `notifications` also goes to that person's phones, through `send-push` and Firebase
-Cloud Messaging. Android only for now. Without the steps below the apps work as usual, with alerts off.
+Cloud Messaging on Android and Apple's own service on iPhone. Without the steps below the apps work as usual, with alerts off.
 
 1. Create a Firebase project and add three Android apps: `app.yellobox.customer`, `app.yellobox.partner`
    and `app.yellobox.station`. Download `google-services.json` after adding the third, so it covers all three.
@@ -107,6 +107,19 @@ Cloud Messaging. Android only for now. Without the steps below the apps work as 
    Supabase Edge Function secret `FIREBASE_SERVICE_ACCOUNT`. Never put this key in the repository.
 4. Deploy `send-push` without JWT checks. It checks the secret in `push_config` instead. If the project is
    not the one in `push_config.url`, change that row.
+5. For iPhones, make a key with Apple Push Notifications on Apple's developer site, under Keys. Save the whole `.p8`
+   file as the Supabase secret `APPLE_PUSH_KEY`, with `APPLE_KEY_ID` and `APPLE_TEAM_ID`.
+
+## iPhone
+
+The "iPhone simulator tests" workflow builds the three apps for Apple's simulator and runs the full day on them.
+Those builds don't open on a real iPhone. That needs a paid Apple developer account, with the ids
+`app.yellobox.customer`, `app.yellobox.partner` and `app.yellobox.station`, each with Push Notifications and Sign in
+with Apple switched on.
+
+Sign in with Apple shows only on iPhones. To switch it on, enable the Apple provider in Supabase, under
+Authentication, with those three ids as its client ids. An invited partner or staff member must share the same email
+address the station registered, not Apple's hidden one.
 
 ## Checks
 

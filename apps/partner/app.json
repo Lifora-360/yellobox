@@ -9,7 +9,11 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "app.yellobox.partner",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "usesAppleSignIn": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "app.yellobox.partner",
@@ -35,14 +39,17 @@
         "expo-camera",
         {
           "cameraPermission": "YelloBox uses the camera to scan crate seals and take evidence photos of utensils.",
-          "recordAudioAndroid": false
+          "recordAudioAndroid": false,
+          "microphonePermission": false
         }
       ],
       [
         "expo-location",
         {
           "locationWhenInUsePermission": "YelloBox shares your location with the customer and station while you have an active pickup or delivery.",
-          "locationAlwaysAndWhenInUsePermission": "YelloBox shares your location while a pickup or delivery is active, even when the app is in the background.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false,
           "isAndroidBackgroundLocationEnabled": true
         }
       ],
@@ -52,9 +59,11 @@
           "icon": "./assets/icon-alert.png",
           "color": "#0B3B33",
           "defaultChannel": "orders",
-          "enableRemoteNotifications": false
+          "enableRemoteNotifications": true,
+          "mode": "production"
         }
-      ]
+      ],
+      "expo-apple-authentication"
     ],
     "experiments": {
       "typedRoutes": true

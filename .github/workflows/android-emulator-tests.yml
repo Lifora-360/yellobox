@@ -29,6 +29,10 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # Both phones' tests use the same test logins, so only one runs at a time.
+    concurrency:
+      group: live-test-orders
+      cancel-in-progress: false
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
