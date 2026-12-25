@@ -40,7 +40,7 @@ appId: app.yellobox.station
 - extendedWaitUntil: { visible: "Walk-in counter", timeout: 15000 }
 - tapOn: "Type 10 digits"
 - inputText: "9000000009"
-- hideKeyboard
+- runFlow: steps/hide-keyboard.yaml
 - tapOn: "Heavy cookware"
 - tapOn: "More Kadai"
 - scrollUntilVisible: { element: "More Pressure cooker", direction: DOWN }
@@ -48,7 +48,7 @@ appId: app.yellobox.station
 - scrollUntilVisible: { element: "About [0-9]+[.][0-9]", direction: DOWN, centerElement: true }
 - tapOn: "About [0-9]+[.][0-9]"
 - inputText: "4.5"
-- hideKeyboard
+- runFlow: steps/hide-keyboard.yaml
 - takeScreenshot: station-walk-in-form
 - tapOn: "Check in"
 - extendedWaitUntil: { visible: "Check in with the customer", timeout: 30000 }

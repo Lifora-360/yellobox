@@ -28,19 +28,30 @@ jobs:
         app: [customer, partner, station]
     steps:
       - uses: actions/checkout@v4
+      # When only the tests changed, use the app built last time.
+      - uses: actions/cache@v4
+        id: built
+        with:
+          path: apps/${{ matrix.app }}/out
+          key: ios-simulator-${{ matrix.app }}-${{ hashFiles(format('apps/{0}/**', matrix.app), 'packages/**', 'scripts/expo/**', 'package-lock.json') }}
       - uses: actions/setup-node@v4
+        if: steps.built.outputs.cache-hit != 'true'
         with:
           node-version: 22
           cache: npm
       - name: Show the Xcode versions
+        if: steps.built.outputs.cache-hit != 'true'
         run: ls -d /Applications/Xcode*.app; xcodebuild -version
       - run: npm ci
+        if: steps.built.outputs.cache-hit != 'true'
       - name: Generate the iPhone project
+        if: steps.built.outputs.cache-hit != 'true'
         working-directory: apps/${{ matrix.app }}
         run: |
           npx expo prebuild --platform ios --no-install
           cd ios && pod install
       - name: Build for the simulator
+        if: steps.built.outputs.cache-hit != 'true'
         working-directory: apps/${{ matrix.app }}/ios
         run: |
           set -o pipefail
@@ -50,12 +61,12 @@ jobs:
             ARCHS=arm64 ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO > ../xcodebuild.log 2>&1 \
             || { grep -nE "error:|BUILD FAILED" ../xcodebuild.log | head -40; tail -40 ../xcodebuild.log; exit 1; }
           app=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
-          mkdir -p out && cp -R "$app" out/yellobox-${{ matrix.app }}.app
-          cd out && ditto -c -k --keepParent yellobox-${{ matrix.app }}.app yellobox-${{ matrix.app }}.zip
+          mkdir -p ../out && cp -R "$app" yellobox-${{ matrix.app }}.app
+          ditto -c -k --keepParent yellobox-${{ matrix.app }}.app ../out/yellobox-${{ matrix.app }}.zip
       - uses: actions/upload-artifact@v4
         with:
           name: yellobox-${{ matrix.app }}-simulator
-          path: apps/${{ matrix.app }}/ios/out/*.zip
+          path: apps/${{ matrix.app }}/out/*.zip
           retention-days: 14
 
   e2e:
@@ -84,7 +95,7 @@ jobs:
         run: |
           curl -Ls "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
-          brew tap wix/brew && brew install applesimutils || true
+          brew tap wix/brew && brew trust wix/brew && brew install applesimutils
       - name: Start the test iPhone and install the apps
         run: bash scripts/ios-simulator.sh start
       - name: Run the full day

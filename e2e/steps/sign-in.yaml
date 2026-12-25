@@ -11,12 +11,12 @@ appId: app.yellobox.customer
 - tapOn: "Use a mobile number instead"
 - tapOn: "10-digit mobile"
 - inputText: ${PHONE}
-- hideKeyboard
+- runFlow: hide-keyboard.yaml
 - tapOn: "Send code"
 - extendedWaitUntil:
     visible: "Enter the code"
     timeout: 30000
 - tapOn: "6-digit code"
 - inputText: "123456"
-- hideKeyboard
+- runFlow: hide-keyboard.yaml
 - tapOn: "Verify and continue"

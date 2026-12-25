@@ -20,7 +20,7 @@ appId: app.yellobox.partner
 - scrollUntilVisible: { element: "0.0|About.*", direction: DOWN }
 - tapOn: "0.0|About.*"
 - inputText: "1.4"
-- hideKeyboard
+- runFlow: steps/hide-keyboard.yaml
 - tapOn: "Scan seal and finish pickup"
 - runFlow:
     file: steps/seal.yaml

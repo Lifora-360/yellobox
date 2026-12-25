@@ -376,6 +376,8 @@ export function Field({ label, hint, error, unit, ...input }: TextInputProps & {
           accessibilityLabel={label}
           placeholderTextColor={t.textMuted}
           maxFontSizeMultiplier={1.4}
+          // iPhone number pads have no key to close them; this adds a Done button above the pad.
+          returnKeyType={input.multiline ? undefined : 'done'}
           {...input}
           onFocus={(e) => { setFocus(true); input.onFocus?.(e); }}
           onBlur={(e) => { setFocus(false); input.onBlur?.(e); }}

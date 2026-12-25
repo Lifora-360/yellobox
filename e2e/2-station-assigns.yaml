@@ -23,7 +23,7 @@ appId: app.yellobox.station
 - tapOn:
     text: "Type 10 digits"
 - inputText: "9000000008"
-- hideKeyboard
+- runFlow: steps/hide-keyboard.yaml
 - tapOn: "Add customer"
 - extendedWaitUntil: { visible: ".*(added|Add the customer).*", timeout: 15000 }
 - takeScreenshot: station-customers

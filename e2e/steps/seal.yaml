@@ -6,7 +6,7 @@ appId: app.yellobox.customer
     timeout: 20000
 - tapOn: "TEST-001"
 - inputText: ${SEAL}
-- hideKeyboard
+- runFlow: hide-keyboard.yaml
 - scrollUntilVisible:
     element: "Use this number"
     direction: DOWN
