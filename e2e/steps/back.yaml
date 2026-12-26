@@ -1,0 +1,11 @@
+# Go back: the phone's own Back on Android, the Back button on screen on iPhone.
+appId: app.yellobox.station
+---
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - back
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - tapOn: "Back"

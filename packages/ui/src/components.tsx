@@ -2,8 +2,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Children, Fragment, isValidElement, useCallback, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   KeyboardAvoidingView,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -30,7 +32,8 @@ export type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color?: string }) {
   const t = useTheme();
-  return <Ionicons name={name} size={size} color={color ?? t.text} />;
+  // An icon is drawn as a letter of an icon font, so screen readers would try to read it out.
+  return <Ionicons name={name} size={size} color={color ?? t.text} accessibilityElementsHidden importantForAccessibility="no" />;
 }
 
 /** A round button that is only an icon. Always give it a label for screen readers. */
@@ -131,6 +134,8 @@ export function Screen({
       <ScrollView
         contentContainerStyle={[{ paddingTop: insets.top + space.md, paddingHorizontal: space.lg, paddingBottom: footer ? space.xxl : (menu || insets.bottom) + space.xxl, gap: space.xl }, style]}
         keyboardShouldPersistTaps="handled"
+        // iPhone number pads have no key to close them, so scrolling does it.
+        keyboardDismissMode={Platform.OS === 'ios' ? 'on-drag' : 'none'}
         showsVerticalScrollIndicator={false}
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[t.onAccent]} progressBackgroundColor={t.accent} tintColor={t.text} progressViewOffset={insets.top} /> : undefined}>
         {onBack ? (
@@ -161,7 +166,8 @@ export function Screen({
       ) : null}
       {/* Keeps the phone's clock and icons readable when the page scrolls under them. */}
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: t.bg, opacity: 0.92 }} />
-      {message ? <Toast key={message.text} message={message} top={insets.top + space.sm} onClose={onMessageClose} /> : null}
+      {/* Below the Back button on pages that have one, so a message never blocks the way out. */}
+      {message ? <Toast key={message.text} message={message} top={insets.top + (onBack ? space.md + 44 : 0) + space.sm} onClose={onMessageClose} /> : null}
       {busy ? <LoadingWindow label={busy} /> : null}
     </KeyboardAvoidingView>
   );
@@ -176,8 +182,10 @@ function Toast({ message, top, onClose }: { message: Message; top: number; onClo
     y.value = still ? 0 : withSpring(0, { damping: 18, stiffness: 190 });
     if (message.ok) buzz.success();
     else buzz.error();
+    // Android reads the message out through accessibilityLiveRegion, which iPhones don't have.
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message.text);
     if (!message.ok || !onClose) return;
-    const timer = setTimeout(onClose, 5000);
+    const timer = setTimeout(onClose, 8000);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [message]);
@@ -260,12 +268,8 @@ export function Row({
   onPress?: () => void;
 }) {
   const t = useTheme();
-  return (
-    <Pressable
-      accessibilityRole={onPress ? 'button' : undefined}
-      onPress={onPress}
-      disabled={!onPress}
-      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? t.surfaceAlt : t.surface }]}>
+  const inside = (
+    <>
       {vessel ? <Vessel kind={vessel} size={40} /> : icon ? <Icon name={icon} size={22} color={t.textMuted} /> : null}
       <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
         {aside ? (
@@ -281,6 +285,13 @@ export function Row({
       </View>
       {right}
       {onPress ? <Icon name="chevron-forward" size={18} color={t.textMuted} /> : null}
+    </>
+  );
+  // Without a tap of its own the row is a plain view, so buttons inside it stay reachable for VoiceOver.
+  if (!onPress) return <View style={[styles.row, { backgroundColor: t.surface }]}>{inside}</View>;
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, { backgroundColor: pressed ? t.surfaceAlt : t.surface }]}>
+      {inside}
     </Pressable>
   );
 }
@@ -348,7 +359,7 @@ export function Button({
         <ActivityIndicator color={fg} />
       ) : (
         <>
-          {icon ? <Ionicons name={icon} size={small ? 17 : 21} color={disabled && !onCrate ? t.textMuted : fg} /> : null}
+          {icon ? <Icon name={icon} size={small ? 17 : 21} color={disabled && !onCrate ? t.textMuted : fg} /> : null}
           <RNText maxFontSizeMultiplier={1.4} style={[{ fontFamily: font.bold, fontSize: small ? 16 : 18, lineHeight: small ? 21 : 24, textAlign: 'center', flexShrink: 1 }, { color: disabled && !onCrate ? t.textMuted : fg }]}>{title}</RNText>
         </>
       )}
@@ -373,6 +384,8 @@ export function Field({ label, hint, error, unit, ...input }: TextInputProps & {
           accessibilityLabel={label}
           placeholderTextColor={t.textMuted}
           maxFontSizeMultiplier={1.4}
+          // iPhone number pads have no key to close them; this adds a Done button above the pad.
+          returnKeyType={input.multiline ? undefined : 'done'}
           {...input}
           onFocus={(e) => { setFocus(true); input.onFocus?.(e); }}
           onBlur={(e) => { setFocus(false); input.onBlur?.(e); }}
@@ -515,7 +528,7 @@ export function Step({ n, title, body, done, last, children }: { n: number; titl
   return (
     <View style={{ flexDirection: 'row', gap: 14 }}>
       <View style={{ alignItems: 'center' }}>
-        <View accessibilityLabel={done ? 'Done' : `Step ${n}`} style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? t.primary : t.surface, borderWidth: 2, borderColor: done ? t.primary : t.line }}>
+        <View accessibilityLabel={done ? `Step ${n}, done` : `Step ${n}`} style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? t.primary : t.surface, borderWidth: 2, borderColor: done ? t.primary : t.line }}>
           {done ? <Icon name="checkmark" size={18} color={t.onPrimary} /> : <Text variant="strong">{String(n)}</Text>}
         </View>
         {last ? null : <View style={{ flex: 1, width: 2, backgroundColor: t.line, minHeight: 16 }} />}

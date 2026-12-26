@@ -1,4 +1,5 @@
 # Station (test manager): give the new pickup to the test partner, and look round the station screens.
+# On iPhone a row reads as one label ("Reports, Orders, weight and sales"), hence the (, .*)? endings.
 appId: app.yellobox.station
 ---
 - launchApp:
@@ -16,53 +17,54 @@ appId: app.yellobox.station
 - tapOn: "Test Partner"
 - extendedWaitUntil: { visible: "Pickup partner", timeout: 15000 }
 - takeScreenshot: station-pickup-assigned
-- back
+- runFlow: steps/back.yaml
 - tapOn: "Customers"
 - extendedWaitUntil: { visible: "Add a customer", timeout: 15000 }
 - tapOn: "Add a customer"
 - tapOn:
     text: "Type 10 digits"
 - inputText: "9000000008"
-- hideKeyboard
+- runFlow: steps/hide-keyboard.yaml
 - tapOn: "Add customer"
 - extendedWaitUntil: { visible: ".*(added|Add the customer).*", timeout: 15000 }
 - takeScreenshot: station-customers
 - tapOn: "More"
-- extendedWaitUntil: { visible: "Sell a plan", timeout: 15000 }
+- extendedWaitUntil: { visible: "Sell a plan(, .*)?", timeout: 15000 }
 - takeScreenshot: station-more
-- tapOn: "Sell a plan"
+- tapOn: "Sell a plan(, .*)?"
 - extendedWaitUntil: { visible: ".*mobile number", timeout: 15000 }
 - takeScreenshot: station-sell-plan
-- back
-- tapOn: "Partners on the road"
+- runFlow: steps/back.yaml
+- tapOn: "Partners on the road(, .*)?"
 - waitForAnimationToEnd
 - takeScreenshot: station-partners-live
-- back
-- tapOn: "Reports"
+- runFlow: steps/back.yaml
+- tapOn: "Reports(, .*)?"
 - waitForAnimationToEnd
 - takeScreenshot: station-reports
 - tapOn: "Partners"
 - waitForAnimationToEnd
 - takeScreenshot: station-reports-partners
-- back
-- scrollUntilVisible: { element: "Partners", direction: DOWN, timeout: 15000, centerElement: true }
-- tapOn: "Partners"
+- runFlow: steps/back.yaml
+- scrollUntilVisible: { element: "Partners(, .*)?", direction: DOWN, timeout: 15000, centerElement: true }
+- tapOn: "Partners(, .*)?"
 - extendedWaitUntil: { visible: "Pickup and delivery partners.*", timeout: 15000 }
 - takeScreenshot: station-team
-- back
-- scrollUntilVisible: { element: "Station masters", direction: DOWN, timeout: 15000, centerElement: true }
-- tapOn: "Station masters"
+- runFlow: steps/back.yaml
+- scrollUntilVisible: { element: "Station masters(, .*)?", direction: DOWN, timeout: 15000, centerElement: true }
+- tapOn: "Station masters(, .*)?"
 - extendedWaitUntil: { visible: "They receive crates.*", timeout: 15000 }
 - takeScreenshot: station-station-masters
-- back
-- scrollUntilVisible: { element: "Owners and admins", direction: DOWN, timeout: 15000, centerElement: true }
-- tapOn: "Owners and admins"
+- runFlow: steps/back.yaml
+- scrollUntilVisible: { element: "Owners and admins(, .*)?", direction: DOWN, timeout: 15000, centerElement: true }
+- tapOn: "Owners and admins(, .*)?"
 - extendedWaitUntil: { visible: "They run the station.*", timeout: 15000 }
 - scrollUntilVisible: { element: "Only an owner can add.*", direction: DOWN, timeout: 15000 }
 - takeScreenshot: station-owners-admins
-- back
-- scrollUntilVisible: { element: "Holidays", direction: DOWN, timeout: 15000, centerElement: true }
-- tapOn: "Holidays"
+- runFlow: steps/to-top.yaml
+- runFlow: steps/back.yaml
+- scrollUntilVisible: { element: "Holidays(, .*)?", direction: DOWN, timeout: 15000, centerElement: true }
+- tapOn: "Holidays(, .*)?"
 - extendedWaitUntil: { visible: "Close a day", timeout: 15000 }
 - takeScreenshot: station-holidays
-- back
+- runFlow: steps/back.yaml

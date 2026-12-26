@@ -3,6 +3,7 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { appleSignIn } from './apple';
 import { toE164 } from './domain';
 import { turnOffAlerts } from './push';
 import { supabase } from './supabase';
@@ -17,8 +18,8 @@ const ALLOWED: Record<AppKind, Role[]> = {
 
 const WRONG_APP: Record<AppKind, string> = {
   customer: 'This account belongs to a YelloBox team member. Please use the partner or station app.',
-  partner: 'This Google account isn’t registered as a YelloBox partner. Ask the station to add your Gmail address, or use the customer app.',
-  station: 'This Google account isn’t registered as station staff. Ask the owner to add your Gmail address.',
+  partner: 'This account isn’t registered as a YelloBox partner. Ask the station to add the email address you sign in with, or use the customer app.',
+  station: 'This account isn’t registered as station staff. Ask the owner to add the email address you sign in with.',
 };
 
 type AuthState = {
@@ -28,6 +29,7 @@ type AuthState = {
   loading: boolean;
   notice: string | null;
   signInWithGoogle: () => Promise<string | null>;
+  signInWithApple: () => Promise<string | null>;
   sendCode: (phone: string) => Promise<string | null>;
   verifyCode: (phone: string, code: string) => Promise<string | null>;
   continueAsGuest: () => Promise<string | null>;
@@ -130,6 +132,16 @@ export function AuthProvider({ app, children }: { app: AppKind; children: ReactN
         if (!code) return 'Google sign-in didn’t finish. Please try again.';
         const { error: swapError } = await supabase.auth.exchangeCodeForSession(code);
         return swapError ? friendly(swapError.message) : null;
+      },
+      async signInWithApple() {
+        setNotice(null);
+        const r = await appleSignIn();
+        if (r.cancelled) return null;
+        if (r.error) return /provider|audience/i.test(r.error) ? 'Apple sign-in isn’t switched on yet. Please use Google.' : friendly(r.error);
+        // The name is saved just after sign-in, so read the profile again.
+        const { data } = await supabase.auth.getSession();
+        await loadProfile(data.session);
+        return null;
       },
       async sendCode(phone) {
         setNotice(null);

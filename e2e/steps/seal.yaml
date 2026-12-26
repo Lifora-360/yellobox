@@ -6,8 +6,9 @@ appId: app.yellobox.customer
     timeout: 20000
 - tapOn: "TEST-001"
 - inputText: ${SEAL}
-- hideKeyboard
+- runFlow: hide-keyboard.yaml
 - scrollUntilVisible:
     element: "Use this number"
     direction: DOWN
-- tapOn: "Use this number"
+# The message that follows only stays eight seconds, so don't wait long for the screen to settle.
+- tapOn: { text: "Use this number", waitToSettleTimeoutMs: 500 }

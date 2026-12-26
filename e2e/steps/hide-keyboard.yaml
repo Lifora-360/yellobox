@@ -1,0 +1,11 @@
+# Put the keyboard away: the phone's own way on Android, the Done button on iPhone.
+appId: app.yellobox.station
+---
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - hideKeyboard
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - tapOn: "Done"

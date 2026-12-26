@@ -1,0 +1,125 @@
+# Builds the three iPhone apps for Apple's simulator, then walks through a full day with the same Maestro
+# flows as Android. Runs on pull requests that touch the apps, or from the Actions tab.
+# Uses the test logins on the live database, so it creates real test orders.
+# These builds only open in a simulator. A real iPhone needs builds signed with an Apple developer account.
+name: iPhone simulator tests
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['apps/**', 'packages/**', 'package-lock.json', 'e2e/**', 'scripts/ios-*.sh', '.github/workflows/ios-simulator-tests.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-simulator-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Everything runs on one Mac: GitHub cancels a job that waits 15 minutes for one, and it rarely has several free.
+  e2e:
+    runs-on: macos-26
+    timeout-minutes: 120
+    # Both phones' tests use the same test logins, so only one runs at a time.
+    concurrency:
+      group: live-test-orders
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: '240000'
+      EXPO_PUBLIC_BUILD: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      # An app whose code hasn't changed since its last build is reused.
+      - uses: actions/cache/restore@v4
+        id: customer
+        with:
+          path: apps/customer/out
+          key: ios-simulator-customer-${{ hashFiles('apps/customer/**', 'packages/**', 'scripts/expo/**', 'package-lock.json') }}
+      - uses: actions/cache/restore@v4
+        id: partner
+        with:
+          path: apps/partner/out
+          key: ios-simulator-partner-${{ hashFiles('apps/partner/**', 'packages/**', 'scripts/expo/**', 'package-lock.json') }}
+      - uses: actions/cache/restore@v4
+        id: station
+        with:
+          path: apps/station/out
+          key: ios-simulator-station-${{ hashFiles('apps/station/**', 'packages/**', 'scripts/expo/**', 'package-lock.json') }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install packages
+        if: steps.customer.outputs.cache-hit != 'true' || steps.partner.outputs.cache-hit != 'true' || steps.station.outputs.cache-hit != 'true'
+        run: xcodebuild -version && npm ci
+      - name: Build the customer app
+        if: steps.customer.outputs.cache-hit != 'true'
+        run: bash scripts/ios-build.sh customer
+      - uses: actions/cache/save@v4
+        if: steps.customer.outputs.cache-hit != 'true'
+        with:
+          path: apps/customer/out
+          key: ${{ steps.customer.outputs.cache-primary-key }}
+      - name: Build the partner app
+        if: steps.partner.outputs.cache-hit != 'true'
+        run: bash scripts/ios-build.sh partner
+      - uses: actions/cache/save@v4
+        if: steps.partner.outputs.cache-hit != 'true'
+        with:
+          path: apps/partner/out
+          key: ${{ steps.partner.outputs.cache-primary-key }}
+      - name: Build the station app
+        if: steps.station.outputs.cache-hit != 'true'
+        run: bash scripts/ios-build.sh station
+      - uses: actions/cache/save@v4
+        if: steps.station.outputs.cache-hit != 'true'
+        with:
+          path: apps/station/out
+          key: ${{ steps.station.outputs.cache-primary-key }}
+      - name: Collect the apps
+        run: mkdir -p built && cp apps/*/out/*.zip built/ && ls -l built
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install Maestro
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          brew tap wix/brew && brew trust wix/brew && brew install applesimutils
+      - name: Start the test iPhone and install the apps
+        run: bash scripts/ios-simulator.sh start
+      - name: Run the full day
+        run: |
+          id=${{ github.run_id }}${{ github.run_attempt }}
+          full_day() {
+            maestro test e2e/full-day.yaml -e SEAL_P=P$id -e SEAL_D=D$id -e SEAL_W=W$id \
+              --format junit --output e2e-results/report.xml --test-output-dir e2e-results 2>&1 | tee maestro-run.log
+          }
+          set -o pipefail
+          full_day && exit 0
+          # Maestro's own helper app sometimes doesn't start on GitHub's Macs. No step has run by then, so start again.
+          if grep -q "iOS driver not ready in time" maestro-run.log; then
+            xcrun simctl shutdown booted; xcrun simctl boot "$(cat e2e-results/simulator.txt)"
+            xcrun simctl bootstatus "$(cat e2e-results/simulator.txt)" -b > /dev/null
+            full_day && exit 0
+          fi
+          echo FAILED > e2e-results/FAILED
+      - name: Reopen the signed-in apps in dark mode
+        if: always()
+        run: bash scripts/ios-simulator.sh reopen || echo FAILED > e2e-results/FAILED
+      - name: Publish screenshots and report
+        if: always()
+        run: |
+          mkdir -p e2e-results/shots
+          find e2e-results -name '*.png' -not -path '*/shots/*' -exec cp {} e2e-results/shots/ \;
+          python3 scripts/public-test-results.py e2e-results
+          (cd e2e-results && zip -qr ../ios-results.zip .)
+          gh release view ios-results >/dev/null 2>&1 || gh release create ios-results --prerelease \
+            --title "iPhone test results" --notes "Latest iPhone simulator test run: screenshots and report."
+          gh release upload ios-results ios-results.zip --clobber
+      - name: Fail if a flow failed
+        if: always()
+        run: test ! -f e2e-results/FAILED

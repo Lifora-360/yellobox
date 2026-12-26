@@ -10,8 +10,8 @@ appId: app.yellobox.partner
     env: { PHONE: "9000000002", NAME: partner }
 - extendedWaitUntil: { visible: "Hi .*", timeout: 30000 }
 - takeScreenshot: partner-jobs
-- scrollUntilVisible: { element: "${output.code}.*", direction: DOWN, timeout: 30000, centerElement: true }
-- tapOn: "${output.code}.*"
+- scrollUntilVisible: { element: "(.*, )?${output.code}.*", direction: DOWN, timeout: 30000, centerElement: true }
+- tapOn: "(.*, )?${output.code}.*"
 - extendedWaitUntil: { visible: "Count the items", timeout: 15000 }
 - takeScreenshot: partner-pickup
 - tapOn: "Take photo"
@@ -20,7 +20,7 @@ appId: app.yellobox.partner
 - scrollUntilVisible: { element: "0.0|About.*", direction: DOWN }
 - tapOn: "0.0|About.*"
 - inputText: "1.4"
-- hideKeyboard
+- runFlow: steps/hide-keyboard.yaml
 - tapOn: "Scan seal and finish pickup"
 - runFlow:
     file: steps/seal.yaml

@@ -8,7 +8,7 @@ appId: app.yellobox.customer
 - runFlow:
     file: steps/sign-in.yaml
     env: { PHONE: "9000000001", NAME: customer }
-- extendedWaitUntil: { visible: "Follow this order|Book a pickup", timeout: 30000 }
+- extendedWaitUntil: { visible: "Follow this order|Book a pickup|.*, order YB-.*", timeout: 30000 }
 - takeScreenshot: customer-home
 # The more orders are open, the further down the services start.
 - scrollUntilVisible: { element: "What needs washing\\?", direction: DOWN, timeout: 30000 }
@@ -21,7 +21,8 @@ appId: app.yellobox.customer
 - tapOn: "Me"
 - extendedWaitUntil: { visible: "Mobile number", timeout: 15000 }
 - scrollUntilVisible: { element: "Save", direction: DOWN, centerElement: true }
-- tapOn: "Save"
+# The message that follows only stays eight seconds, so don't wait long for the screen to settle.
+- tapOn: { text: "Save", waitToSettleTimeoutMs: 500 }
 - extendedWaitUntil: { visible: "Saved", timeout: 15000 }
 - takeScreenshot: customer-me
 - tapOn: "Book"
@@ -48,4 +49,4 @@ appId: app.yellobox.customer
 # Back from the new order goes to Home (it used to do nothing).
 - tapOn: "Back"
 # Home stays scrolled where it was left, so any of its headings will do.
-- extendedWaitUntil: { visible: "Follow this order|Also on the move|What needs washing\\?", timeout: 15000 }
+- extendedWaitUntil: { visible: "Follow this order|.*, order YB-.*|Also on the move|What needs washing\\?", timeout: 15000 }

@@ -5,8 +5,8 @@ appId: app.yellobox.partner
     appId: app.yellobox.partner
     permissions: { all: allow }
 - extendedWaitUntil: { visible: "Hi .*", timeout: 30000 }
-- scrollUntilVisible: { element: "${output.code}.*", direction: DOWN, timeout: 30000, centerElement: true }
-- tapOn: "${output.code}.*"
+- scrollUntilVisible: { element: "(.*, )?${output.code}.*", direction: DOWN, timeout: 30000, centerElement: true }
+- tapOn: "(.*, )?${output.code}.*"
 - extendedWaitUntil: { visible: "Photo at the door", timeout: 15000 }
 - tapOn: "Take photo"
 - runFlow: steps/photo.yaml
